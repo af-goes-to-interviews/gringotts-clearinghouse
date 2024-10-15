@@ -7,7 +7,7 @@ Historically, Gringotts has received only a handful of these transactions daily 
 
 
 ## Requirements
-We'll be building a purely functional daily monolithic ETL pipeline that reads the files from a configurable folder, extracts and aggregates the necessary information (i.e. amount of gold and vault number), and writes them to a configurable output folder using a given template. Additionally, there should be a succinct summary of the work orders for the day.
+We'll be building a daily monolithic ETL pipeline that reads the files from a configurable folder, extracts and aggregates the necessary information (i.e. amount of gold and vault number), and writes them to a configurable output folder using a given template. Additionally, there should be a succinct summary of the work orders for the day.
 
 | Requirement type      | List |
 |:---                   |:----|
