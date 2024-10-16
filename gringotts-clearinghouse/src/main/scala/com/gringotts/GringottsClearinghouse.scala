@@ -3,6 +3,7 @@ package com.gringotts
 import cats.effect.{ExitCode, IO, IOApp}
 import com.gringotts.config.Configurator
 import com.gringotts.extract.Extractor
+import com.gringotts.transform.Transformer
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
@@ -13,6 +14,7 @@ object GringottsClearinghouse extends IOApp:
     val ioActions = for
       config <- Configurator.read
       files <- Extractor.extract(config.inputFolder)
+      thing <- Transformer.transform(files, config)
     yield ()
 
     ???

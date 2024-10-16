@@ -2,7 +2,7 @@ package com.gringotts.extract
 
 import cats.effect.{IO, Resource}
 import cats.syntax.all.*
-import com.gringotts.config.ExtractionException
+import com.gringotts.common.exceptions.ExtractionException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 

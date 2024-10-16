@@ -2,7 +2,7 @@ package com.gringotts.config
 
 import cats.effect.{IO, Resource}
 import com.gringotts.common.Constants.Configuration.*
-import com.gringotts.common.Constants.ExceptionMessage
+import com.gringotts.common.exceptions.ConfigurationException
 import com.gringotts.common.{Configuration, Constants}
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
@@ -15,7 +15,7 @@ object Configurator:
 
   def read: IO[Configuration] =
     sys.env.get(fileLocationEnvVar) match
-      case None => IO.raiseError(ConfigurationException(ExceptionMessage.missingEnvVar))
+      case None => IO.raiseError(ConfigurationException(ExceptionMessages.missingEnvVar))
       case Some(configFilePath) =>
         for
           _ <- logger.info(s"Loading configuration file: path=$configFilePath")
@@ -39,16 +39,17 @@ object Configurator:
 
   def validate(config: Map[String, String]): IO[Map[String, String]] =
     for
-      _ <- if config.keySet.size != countKeys then ioRaiseErrorWithException(ExceptionMessage.missingKeys) else IO.unit
-      _ <- if !isFolderKeyAlright(config, Keys.keyInputFolder) then ioRaiseErrorWithException(ExceptionMessage.inputFolderDoesntExist) else IO.unit
-      _ <- if !isFolderKeyAlright(config, Keys.keyOutputFolder) then ioRaiseErrorWithException(ExceptionMessage.outputFolderDoesntExist) else IO.unit
+      _ <- if config.keySet.size != countKeys then ioRaiseErrorWithException(ExceptionMessages.missingKeys) else IO.unit
+      _ <- if !isFolderKeyAlright(config, Keys.inputFolder) then ioRaiseErrorWithException(ExceptionMessages.inputFolderDoesntExist) else IO.unit
+      _ <- if !isFolderKeyAlright(config, Keys.outputFolder) then ioRaiseErrorWithException(ExceptionMessages.outputFolderDoesntExist) else IO.unit
     yield config
 
   def createConfiguration(config: Map[String, String]): Configuration =
     Configuration(
-      inputFolder = config(Keys.keyInputFolder),
-      outputFolder = config(Keys.keyOutputFolder),
-      workOrderTemplate = config(Keys.keyWorkOrderTemplate)
+      inputFolder = config(Keys.inputFolder),
+      outputFolder = config(Keys.outputFolder),
+      workOrderAddTemplate = config(Keys.workOrderAddTemplate),
+      workOrderSubtractTemplate = config(Keys.workOrderSubtractTemplate)
     )
 
   private def isFolderKeyAlright(config: Map[String, String], key: String): Boolean =

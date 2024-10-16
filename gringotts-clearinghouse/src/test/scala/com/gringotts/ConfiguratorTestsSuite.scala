@@ -3,9 +3,9 @@ package com.gringotts
 import cats.effect.IO
 import cats.effect.testing.scalatest.AsyncIOSpec
 import com.gringotts.common.Constants
-import com.gringotts.common.Constants.Configuration.Keys
-import com.gringotts.common.Constants.ExceptionMessage
-import com.gringotts.config.{ConfigurationException, Configurator}
+import com.gringotts.common.Constants.Configuration.{ExceptionMessages, Keys}
+import com.gringotts.common.exceptions.ConfigurationException
+import com.gringotts.config.Configurator
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AsyncFunSuite
 import org.typelevel.log4cats.SelfAwareStructuredLogger
@@ -32,9 +32,10 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
     temporaryFilesPaths += output
 
     Map(
-      Keys.keyInputFolder -> input,
-      Keys.keyOutputFolder -> output,
-      Keys.keyWorkOrderTemplate -> "placeholder"
+      Keys.inputFolder -> input,
+      Keys.outputFolder -> output,
+      Keys.workOrderAddTemplate -> "placeholder 1",
+      Keys.workOrderSubtractTemplate -> "placeholder 2"
     )
 
   test("Parse - success") {
@@ -61,29 +62,32 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
 
   test("Validate - failure - not all keys are present") {
     Configurator.validate(Map.empty)
-      .assertThrowsWithMessage[ConfigurationException](ExceptionMessage.missingKeys)
+      .assertThrowsWithMessage[ConfigurationException](ExceptionMessages.missingKeys)
   }
 
   test("Validate - failure - input folder doesn't exist") {
-    Configurator.validate(fullConfigMap + (Keys.keyInputFolder -> "fhaiufspfada"))
-      .assertThrowsWithMessage[ConfigurationException](ExceptionMessage.inputFolderDoesntExist)
+    Configurator.validate(fullConfigMap + (Keys.inputFolder -> "fhaiufspfada"))
+      .assertThrowsWithMessage[ConfigurationException](ExceptionMessages.inputFolderDoesntExist)
   }
 
   test("Validate - failure - output folder doesn't exist") {
-    Configurator.validate(fullConfigMap + (Keys.keyOutputFolder -> "gjdkghaldhghg"))
-      .assertThrowsWithMessage[ConfigurationException](ExceptionMessage.outputFolderDoesntExist)
+    Configurator.validate(fullConfigMap + (Keys.outputFolder -> "gjdkghaldhghg"))
+      .assertThrowsWithMessage[ConfigurationException](ExceptionMessages.outputFolderDoesntExist)
   }
 
   test("Create - success") {
     val config = Configurator.createConfiguration(Map(
-      Keys.keyInputFolder -> "input",
-      Keys.keyOutputFolder -> "output",
-      Keys.keyWorkOrderTemplate -> "template"
+      Keys.inputFolder -> "input",
+      Keys.outputFolder -> "output",
+      Keys.workOrderAddTemplate -> "template 1",
+      Keys.workOrderSubtractTemplate -> "template 2"
+
     ))
 
     assert(config.inputFolder == "input")
     assert(config.outputFolder == "output")
-    assert(config.workOrderTemplate == "template")
+    assert(config.workOrderAddTemplate == "template 1")
+    assert(config.workOrderSubtractTemplate == "template 2")
   }
 
   override def afterAll(): Unit =
