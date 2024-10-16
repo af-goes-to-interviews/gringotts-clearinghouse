@@ -34,8 +34,22 @@ You can verify the installations by running the following commands in your termi
 scala -version
 sbt -version
 ```
+### Configuration file
+It must contain the following, in key-value pairs (separated by the equals sign):
+- INPUT_FOLDER, pointing to the folder with the input files (absolute path)
+- OUTPUT_FOLDER, pointing to the folder where the work orders and summary will be deposited (absolute path)
+- WORK_ORDER_ADD_GOLD_TEMPLATE, a piece of text to be used as a template for work orders conveying the addition of gold to a vault. Available variables: {{amount}} (replaced with the number of gold pieces), and {{vaultId}} (replaced with the vault's identification number)
+- WORK_ORDER_SUBTRACT_GOLD_TEMPLATE, a piece of text to be used as a template for work orders conveying the removal of gold out from a vault. Same available variables as above.
 
-How to get this thing running
+Example:
+```
+INPUT_FOLDER=/muggle_banks/
+OUTPUT_FOLDER=/for_goblins/
+WORK_ORDER_ADD_GOLD_TEMPLATE=Hello, add {{amount}} to vault {{vaultId}}
+WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultId}}
+```
+
+TBD: How to get this thing running
 
 ## Testing 
 ### Unit tests 
