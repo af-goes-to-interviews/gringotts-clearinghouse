@@ -24,7 +24,7 @@ object Constants:
     object Patterns:
       def outputFileNamePattern(today: LocalDate, vaultId: Int) = s"${today.format(DateTimeFormatter.ofPattern("dd-MM-YYYY"))}_vault_$vaultId.work_order"
       def summaryFileNamePattern(today: LocalDate) = s"${today.format(DateTimeFormatter.ofPattern("dd-MM-YYYY"))}.summary"
-      def summaryFileContentPattern(countVaults: Int, vaultsOrder: String) = s"$countVaults vaults to visit:\n$vaultsOrder"
+      def summaryFileContentPattern(countVaults: Int, vaultsOrder: String) = s"$countVaults vault(s) to visit:\n$vaultsOrder"
       val keyAmount = "{{amount}}"
       val keyVaultId = "{{vaultId}}"
 
