@@ -5,7 +5,7 @@ import java.time.format.DateTimeFormatter
 
 object Constants:
   object Configuration:
-    val fileLocationEnvVar = "CONFIG_PATH"
+    val fileLocationEnvVar = "GRINGOTTS_CH_CONFIG_PATH"
     val countKeys = 4
 
     object Keys:
