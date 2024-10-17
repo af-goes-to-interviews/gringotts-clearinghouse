@@ -1,7 +1,7 @@
 # Gringotts Clearinghouse
 
 ## Context
-We have been tasked by the illustrious Gringotts Wizarding Bank to assist with their Muggle transactions. In this context, a Muggle transaction refers to a CSV file containing details from a Muggle bank that need to be translated into simple work orders for the goblins responsible for managing customers' vaults.
+We have been tasked by the Gringotts Wizarding Bank to assist with their Muggle transactions. In this context, a Muggle transaction refers to a CSV file containing details from a Muggle bank that need to be translated into simple work orders for the goblins responsible for managing customers' vaults.
 
 Historically, Gringotts has received only a handful of these transactions daily and does not anticipate any significant increase in volume. Therefore, they seek a straightforward solution that can operate efficiently on their vintage GNU/Linux laptop, ensuring that the goblins can continue to provide excellent service in managing gold for their esteemed clientele.
 
@@ -11,30 +11,48 @@ We'll be building a daily monolithic ETL pipeline that reads the files from a co
 
 | Requirement type      | List |
 |:---                   |:----|
-|Functional    | The pipeline should extract gold amounts and vault numbers from the input CSV files, ensuring that there would be only one work order per vault  <br> The work orders must follow the supplied template <br> There should be exactly one summary of work orders per day, and it must include the number of vaults that need to be visited, and the optimal order |
-|Non-functional| There must be a configuration file specifying the input and output folders and the template for work orders <br> The location of the configuration file should be controlled via an environment variable <br> The pipeline must be scheduled to run daily|
+|Functional    | The pipeline should extract gold amounts and vault numbers from the input CSV files, ensuring that there would be only one work order per vault  <br> The work orders must follow the supplied templates <br> There should be exactly one summary of work orders per day, and it must include the number of vaults that need to be visited, and the optimal order |
+|Non-functional| There must be a configuration file specifying the input and output folders and the templates for work orders <br> The location of the configuration file should be controlled via an environment variable <br> The pipeline must be scheduled to run daily|
 
-## Architecture & data flow
-A small narrative of the choices made
-Diagram here
+## Architecture & Data Flow
+The architecture of the Gringotts Clearinghouse project is designed to facilitate the efficient processing of Muggle bank transaction data. It consists of the following key components:
+- Extraction: The pipeline reads transaction data from a configurable input folder. Input files are expected to have the .in extension
+- Transformation: 
+    - Validation: Each input file must be a valid CSV, containing mandatory values for the following keys: 
+        - Credit (decimal)
+        - Debit (decimal)
+        - UDF (integer)
+    - Aggregation: Financial transactions are grouped by vault ID (stored as UDF in the input CSV), summing the Credit values and subtracting the Debit values, to obtain the final amount that needs to be deposited or withdrawn from the vault
+    - Formatting: Configurable templates for work orders are applied to the resulting aggregations, generating the contents of the work orders. A summary is also produced, detailing the total amount of affected vaults and the suggested order of visiting 
+- Loading: The work orders and summary are written to a configurable output folder
+
+The flow diagram:
+![Data flow diagram](images/data_flow_diagram.png)
 
 ## Tools
-List the tools chosen, for which reason, and how they complement the architecture
+- Scala: The primary programming language used for developing the project
+- Bash: The scripting language employed for the setup script
+- SBT: The build tool used for managing project dependencies, compilation, and packaging
+- Cats Effect: A library that enables handling I/O operations in a purely functional manner, as well as providing testing capabilities
+- Log4cats: A logging library that works seamlessly with Cats Effect to provide structured logging
 
 ## Setup
 ### Prerequisites
 Before running the Gringotts Clearinghouse project, ensure you have the following installed:
 
-- **Scala**: Version 3.5.1 or higher.
-- **SBT**: Version 1.10.2 or higher.
+- **Java**: Version 17 or higher
+- **Scala**: Version 3.5.1 or higher
+- **SBT**: Version 1.10.2 or higher
 
 You can verify the installations by running the following commands in your terminal:
 
 ```bash
+java -version
 scala -version
 sbt -version
 ```
-### Configuration file
+
+### Configuration File
 It must contain the following, in key-value pairs (separated by the equals sign):
 - INPUT_FOLDER, pointing to the folder with the input files (absolute path)
 - OUTPUT_FOLDER, pointing to the folder where the work orders and summary will be deposited (absolute path)
@@ -48,13 +66,28 @@ OUTPUT_FOLDER=/for_goblins/
 WORK_ORDER_ADD_GOLD_TEMPLATE=Hello, add {{amount}} to vault {{vaultId}}
 WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultId}}
 ```
+A sample configuration file is included in the project, named 
+```sample.conf```
 
-TBD: How to get this thing running
+### Getting It Running
+1. Modify ```scripts/setup.sh```if needed, to change the value of the $GRINGOTTS_CH_CONFIG_PATH environment variable. By default, it points towards $HOME/.gringotts_clearinghouse/app.conf. This means that the pipeline will expect the configuration file to be in the .gringotts_clearinghouse folder in your user home.
+2. Grant execute permission to the setup script -- run the following command in the project directory:
+```
+chmod u+x scripts/setup.sh
+```
+3. Execute the script -- run the following command in the project directory:
+```bash
+./scripts/setup.sh
+```
 
 ## Testing 
-### Unit tests 
-### Data quality checks
-### Performance 
+### Unit Tests 
+The project includes unit tests for each stage of the pipeline to ensure the correctness and reliability of the transformations. 
+
+To run the tests, execute the following in your terminal (project directory):
+```bash
+sbt test
+```
 
 ## Examples
 Given an input of three files:
@@ -90,13 +123,20 @@ Take 70
 123
 ```
 
-## Monitoring
-Where the logs lie, for now. 
-Prometheus in project #3
-Alerts
-Outline any key metrics you are monitoring (e.g., data freshness, processing latency)
+## Observability & Monitoring
+Pipeline logs are stored for 30 days at ``~/.logs/gringotts_ch``. You can modify both the log path and retention period by updating the ``logback.xml`` configuration file.
 
-## Data delivery
+Each stage of the pipeline produces detailed logs, providing insights into its operations.
+
+A specific area of interest is the validation phase, which is crucial in case Muggle banks send incomplete transactions. For example, you might encounter log entries like:
+
+```
+Validation failed for file path=/tmp/gringotts_clearinghouse_input1147605025412663500/broken.in with problem=The header doesn't contain the 'UDF' field!'
+```
+
+Additionally, to monitor the execution status of the pipeline, check the log file located at  ``~/.logs/gringotts_ch/cron_jobs_exit_codes.log``. This file captures the exit codes from the cron job, helping you identify any issues that arise during execution.
+
+## Data Delivery
 The output files will be generated in the configured output folder. Each file will contain the work orders for the respective vaults, formatted according to the supplied template.
 
 Additionally, there will be a summary file generated daily, detailing the number of vaults that need to be visited and the optimal order for processing.
@@ -105,16 +145,21 @@ Additionally, there will be a summary file generated daily, detailing the number
 - Work Order Files: DD-MM-YYYY_vault_123.work_order
 - Daily Summary File: DD-MM-YYYY.summary
 
-## Data governance
-Neither input nor output files may be removed. Input files that have been successfully processed will receive a .processed extension to indicate their status.
+## Data Governance
+- **Input and output folder management**: The goblins are responsible for clearing both the input and output folders daily after they retrieve their work orders. This ensures that no stale files remain, preventing congestion and maintaining efficiency.
 
-The goblins are responsible for clearing the output folder to prevent congestion and ensure efficiency. In the event that they miss a work day, the output files will still be prefixed with the processing day for easy identification.
+- **Handling pipeline failures**: If the pipeline fails, the goblins should manually clear the output folder before re-running the pipeline. This guarantees that no partial or inconsistent work orders are left behind, ensuring that a new run starts with a clean slate.
+
+- **File naming conventions**: Output files are prefixed with the processing date for easy identification. This helps the goblins keep track of daily tasks, even if a delay or issue occurs.
 
 ## Scalability
-What makes the current solution scalable (if at all)
-A couple "what if" scenarios + how they'd jibe with the project 
-### Potential bottlenecks
-x
+The pipeline processes transaction files in a batch manner once per day, which works well for a moderate volume of transactions. The sequential nature of reading, transforming, and writing files is suitable for the current scale.
+
+Data is aggregated in memory, which is manageable with small datasets.
+### Potential Bottlenecks
+- Memory limitations: as the number of transactions or file size increases significantly, memory usage could become a limiting factor, given that all processing is done in-memory
+- File system I/O: if the number of files or the size of each file grows, disk I/O could become a bottleneck
+- Single threaded execution: currently, all steps run sequentially, limiting throughput
 
 ## Security
 The input and output folders must have the following permissions:
@@ -128,3 +173,8 @@ The input and output folders must have the following permissions:
   - Read access for all goblins needing to access the work orders
 
 These must be set before running the pipeline and every time the input or output folders are changed.
+
+## Further Improvements
+While the Gringotts Clearinghouse project is functional, there are several areas identified for future enhancement:
+- [ ] Store details about failed/processed transactions into a lightweight database. This would streamline the cleaning process for the input/output folders that the goblins manage, making it easier to track which transactions have been processed or failed.
+- [ ] Add tests for the validation phase using Scalacheck. Implementing these tests would enhance the robustness of the validation logic, ensuring that edge cases and potential errors are effectively handled.
