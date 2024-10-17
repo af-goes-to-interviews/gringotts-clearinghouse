@@ -1,4 +1,25 @@
 # Gringotts Clearinghouse
+ 
+## Table of Contents
+1. [Context](#context)
+2. [Requirements](#requirements)
+3. [Architecture & Data Flow](#architecture--data-flow)
+4. [Tools](#tools)
+5. [Setup](#setup)
+   - [Prerequisites](#prerequisites)
+   - [Configuration File](#configuration-file)
+   - [Running the Pipeline](#running-the-pipeline)
+6. [Testing](#testing)
+   - [Unit Tests](#unit-tests)
+7. [Examples](#examples)
+8. [Observability & Monitoring](#observability--monitoring)
+9. [Data Delivery](#data-delivery)
+10. [Data Governance](#data-governance)
+11. [Scalability](#scalability)
+    - [Potential Bottlenecks](#potential-bottlenecks)
+12. [Security](#security)
+13. [Future Improvements](#future-improvements)
+
 
 ## Context
 We have been tasked by the Gringotts Wizarding Bank to assist with their Muggle transactions. In this context, a Muggle transaction refers to a CSV file containing details from a Muggle bank that need to be translated into simple work orders for the goblins responsible for managing customers' vaults.
@@ -69,7 +90,7 @@ WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultI
 A sample configuration file is included in the project, named 
 ```sample.conf```
 
-### Getting It Running
+### Running the Pipeline
 1. Modify ```scripts/setup.sh```if needed, to change the value of the $GRINGOTTS_CH_CONFIG_PATH environment variable. By default, it points towards $HOME/.gringotts_clearinghouse/app.conf. This means that the pipeline will expect the configuration file to be in the .gringotts_clearinghouse folder in your user home.
 2. Grant execute permission to the setup script -- run the following command in the project directory:
 ```
@@ -174,7 +195,7 @@ The input and output folders must have the following permissions:
 
 These must be set before running the pipeline and every time the input or output folders are changed.
 
-## Further Improvements
+## Future Improvements
 While the Gringotts Clearinghouse project is functional, there are several areas identified for future enhancement:
 - [ ] Store details about failed/processed transactions into a lightweight database. This would streamline the cleaning process for the input/output folders that the goblins manage, making it easier to track which transactions have been processed or failed.
 - [ ] Add tests for the validation phase using Scalacheck. Implementing these tests would enhance the robustness of the validation logic, ensuring that edge cases and potential errors are effectively handled.
