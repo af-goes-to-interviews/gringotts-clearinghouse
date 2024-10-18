@@ -9,6 +9,7 @@
    - [Prerequisites](#prerequisites)
    - [Configuration File](#configuration-file)
    - [Running the Pipeline](#running-the-pipeline)
+   - [Re-running the Pipeline](#re-running-the-pipeline)
 6. [Testing](#testing)
    - [Unit Tests](#unit-tests)
 7. [Examples](#examples)
@@ -98,8 +99,19 @@ chmod u+x scripts/setup.sh
 ```
 3. Execute the script -- run the following command in the project directory:
 ```bash
-./scripts/setup.sh
+. scripts/setup.sh
 ```
+
+### Re-running the Pipeline
+1. Grant execute permission to the re-run script -- run the following command in the project directory:
+```
+chmod u+x scripts/rerun_pipeline.sh
+```
+2. Execute the script -- run the following command in the project directory:
+```bash
+. scripts/rerun_pipeline.sh
+```
+
 
 ## Testing 
 ### Unit Tests 
