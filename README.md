@@ -20,6 +20,7 @@
     - [Potential Bottlenecks](#potential-bottlenecks)
 12. [Security](#security)
 13. [Future Improvements](#future-improvements)
+14. [References](#references)
 
 
 ## Context
@@ -211,3 +212,9 @@ These must be set before running the pipeline and every time the input or output
 While the Gringotts Clearinghouse project is functional, there are several areas identified for future enhancement:
 - [ ] Store details about failed/processed transactions into a lightweight database. This would streamline the cleaning process for the input/output folders that the goblins manage, making it easier to track which transactions have been processed or failed.
 - [ ] Add tests for the validation phase using Scalacheck. Implementing these tests would enhance the robustness of the validation logic, ensuring that edge cases and potential errors are effectively handled.
+
+## References
+- "Fundamentals of Data Engineering: Plan and Build Robust Data Systems" by Joe Reis, Matt Housely
+- "Grokking Functional Programming" by Michal Plachta (chapter 8)
+- The README of the log4cats project: https://github.com/typelevel/log4cats
+- The README of the cats-effect-testing project: https://github.com/typelevel/cats-effect-testing
