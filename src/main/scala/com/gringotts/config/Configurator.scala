@@ -15,7 +15,7 @@ object Configurator:
 
   def read: IO[Configuration] =
     sys.env.get(fileLocationEnvVar) match
-      case None => IO.raiseError(ConfigurationException(ExceptionMessages.missingEnvVar))
+      case None                 => IO.raiseError(ConfigurationException(ExceptionMessages.missingEnvVar))
       case Some(configFilePath) =>
         for
           _ <- logger.info(s"Loading configuration file: path=$configFilePath")
@@ -26,22 +26,36 @@ object Configurator:
         yield createConfiguration(validatedConfig)
 
   def parse(configFilePath: String): IO[Map[String, String]] =
-    Resource.fromAutoCloseable(IO.blocking(Source.fromFile(configFilePath)))
+    Resource
+      .fromAutoCloseable(IO.blocking(Source.fromFile(configFilePath)))
       .use { source =>
-        IO(source.getLines()
-          .filterNot(_.isBlank).filterNot(_.trim.startsWith("#"))
-          .flatMap { line =>
-            line.split('=') match
-              case Array(k, v) if !k.isBlank && !v.isBlank => Some(k.trim -> v.trim)
-              case _ => None
-          }.toMap)
+        IO(
+          source
+            .getLines()
+            .filterNot(_.isBlank)
+            .filterNot(_.trim.startsWith("#"))
+            .flatMap { line =>
+              line.split('=') match
+                case Array(k, v) if !k.isBlank && !v.isBlank => Some(k.trim -> v.trim)
+                case _                                       => None
+            }
+            .toMap
+        )
       }
 
   def validate(config: Map[String, String]): IO[Map[String, String]] =
     for
-      _ <- if config.keySet.size != countKeys then ioRaiseErrorWithException(ExceptionMessages.missingKeys) else IO.unit
-      _ <- if !isFolderKeyAlright(config, Keys.inputFolder) then ioRaiseErrorWithException(ExceptionMessages.inputFolderDoesntExist) else IO.unit
-      _ <- if !isFolderKeyAlright(config, Keys.outputFolder) then ioRaiseErrorWithException(ExceptionMessages.outputFolderDoesntExist) else IO.unit
+      _ <-
+        if config.keySet.size != countKeys then ioRaiseErrorWithException(ExceptionMessages.missingKeys)
+        else IO.unit
+      _ <-
+        if !isFolderKeyAlright(config, Keys.inputFolder) then
+          ioRaiseErrorWithException(ExceptionMessages.inputFolderDoesntExist)
+        else IO.unit
+      _ <-
+        if !isFolderKeyAlright(config, Keys.outputFolder) then
+          ioRaiseErrorWithException(ExceptionMessages.outputFolderDoesntExist)
+        else IO.unit
     yield config
 
   def createConfiguration(config: Map[String, String]): Configuration =

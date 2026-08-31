@@ -39,8 +39,7 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
     )
 
   test("Parse - success") {
-    val configFilePath = createTempFile(
-      """thing=hello
+    val configFilePath = createTempFile("""thing=hello
         |
         |=nope
         |not-this-one    =
@@ -49,11 +48,13 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
         | anotherThing =   anotherHello
         |""".stripMargin)
 
-    Configurator.parse(configFilePath).asserting(result =>
-      assert(result.keySet.size == 2)
-      assert(result.get("thing").contains("hello"))
-      assert(result.get("anotherThing").contains("anotherHello"))
-    )
+    Configurator
+      .parse(configFilePath)
+      .asserting(result =>
+        assert(result.keySet.size == 2)
+        assert(result.get("thing").contains("hello"))
+        assert(result.get("anotherThing").contains("anotherHello"))
+      )
   }
 
   test("Validate - success") {
@@ -61,28 +62,32 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
   }
 
   test("Validate - failure - not all keys are present") {
-    Configurator.validate(Map.empty)
+    Configurator
+      .validate(Map.empty)
       .assertThrowsWithMessage[ConfigurationException](ExceptionMessages.missingKeys)
   }
 
   test("Validate - failure - input folder doesn't exist") {
-    Configurator.validate(fullConfigMap + (Keys.inputFolder -> "fhaiufspfada"))
+    Configurator
+      .validate(fullConfigMap + (Keys.inputFolder -> "fhaiufspfada"))
       .assertThrowsWithMessage[ConfigurationException](ExceptionMessages.inputFolderDoesntExist)
   }
 
   test("Validate - failure - output folder doesn't exist") {
-    Configurator.validate(fullConfigMap + (Keys.outputFolder -> "gjdkghaldhghg"))
+    Configurator
+      .validate(fullConfigMap + (Keys.outputFolder -> "gjdkghaldhghg"))
       .assertThrowsWithMessage[ConfigurationException](ExceptionMessages.outputFolderDoesntExist)
   }
 
   test("Create - success") {
-    val config = Configurator.createConfiguration(Map(
-      Keys.inputFolder -> "input",
-      Keys.outputFolder -> "output",
-      Keys.workOrderAddTemplate -> "template 1",
-      Keys.workOrderSubtractTemplate -> "template 2"
-
-    ))
+    val config = Configurator.createConfiguration(
+      Map(
+        Keys.inputFolder -> "input",
+        Keys.outputFolder -> "output",
+        Keys.workOrderAddTemplate -> "template 1",
+        Keys.workOrderSubtractTemplate -> "template 2"
+      )
+    )
 
     assert(config.inputFolder == "input")
     assert(config.outputFolder == "output")
@@ -91,8 +96,6 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
   }
 
   override def afterAll(): Unit =
-    temporaryFilesPaths.foreach(path =>
-      Files.deleteIfExists(Paths.get(path))
-    )
+    temporaryFilesPaths.foreach(path => Files.deleteIfExists(Paths.get(path)))
 
     super.afterAll()

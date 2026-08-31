@@ -24,8 +24,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - different number of fields") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |a,b,c
         |1
         |""".stripMargin)
@@ -34,8 +33,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - no credit field") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |a,Debit,UDF
         |1,2,3
         |""".stripMargin)
@@ -44,8 +42,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - no debit field") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |Credit,b,UDF
         |1,2,3
         |""".stripMargin)
@@ -54,8 +51,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - no UDF field") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |Credit,Debit,c
         |1,2,3
         |""".stripMargin)
@@ -64,8 +60,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - invalid credit field") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |Credit,Debit,UDF
         |hello,2,3
         |""".stripMargin)
@@ -74,8 +69,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - invalid debit field") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |Credit,Debit,UDF
         |1,hello,3
         |""".stripMargin)
@@ -84,8 +78,7 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   }
 
   test("Validate - failure - invalid UDF field") {
-    val result = Transformer.validated(
-      """
+    val result = Transformer.validated("""
         |Credit,Debit,UDF
         |1,2,hello
         |""".stripMargin)
@@ -93,12 +86,15 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
     assertLeftHasExceptionWithMessage(result, ExceptionMessages.invalidUdf)
   }
 
-  def assertLeftHasExceptionWithMessage(either: Either[InvalidContentException, (Int, BigDecimal)], msg: String): Assertion =
+  def assertLeftHasExceptionWithMessage(
+      either: Either[InvalidContentException, (Int, BigDecimal)],
+      msg: String
+  ): Assertion =
     assert(either.isLeft)
 
     either match
       case Left(exc: InvalidContentException) => assert(exc.getMessage == msg)
-      case _ => fail("Expected an InvalidContentException")
+      case _                                  => fail("Expected an InvalidContentException")
 
   test("Validate - success") {
     val result = Transformer.validated(
@@ -115,12 +111,14 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
   test("Aggregate - success") {
     val dummyPath = Paths.get("/tmp")
 
-    val result = Transformer.aggregated(List(
-      (dummyPath, (1, BigDecimal(5))),
-      (dummyPath, (1, BigDecimal(-5))),
-      (dummyPath, (10, BigDecimal(-5))),
-      (dummyPath, (20, BigDecimal(5)))
-    ))
+    val result = Transformer.aggregated(
+      List(
+        (dummyPath, (1, BigDecimal(5))),
+        (dummyPath, (1, BigDecimal(-5))),
+        (dummyPath, (10, BigDecimal(-5))),
+        (dummyPath, (20, BigDecimal(5)))
+      )
+    )
 
     assert(result.size == 2)
     assert(result.keySet == Set(10, 20))
@@ -130,31 +128,33 @@ class TransformerTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAn
 
   test("Transform - success - 1 output file") {
     val input = Map(
-      Paths.get("/tmp") -> Right(
-        """
+      Paths.get("/tmp") -> Right("""
           |Credit,Debit,UDF
           |10,5,123
           |""".stripMargin)
     )
 
-    Transformer.transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}")).asserting(result =>
-      assert(result.summaryFile.content.contains("1 vault"))
-      assert(result.outputFiles.size == 1)
-      assert(result.outputFiles.head.content == "Add 5")
-    )
+    Transformer
+      .transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}"))
+      .asserting(result =>
+        assert(result.summaryFile.content.contains("1 vault"))
+        assert(result.outputFiles.size == 1)
+        assert(result.outputFiles.head.content == "Add 5")
+      )
   }
 
   test("Transform - success - no output files") {
     val input = Map(
-      Paths.get("/tmp") -> Right(
-        """
+      Paths.get("/tmp") -> Right("""
           |Credit,Debit,UDF
           |10,10,123
           |""".stripMargin)
     )
 
-    Transformer.transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}")).asserting(result =>
-      assert(result.summaryFile.content.contains("0 vault"))
-      assert(result.outputFiles.isEmpty)
-    )
+    Transformer
+      .transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}"))
+      .asserting(result =>
+        assert(result.summaryFile.content.contains("0 vault"))
+        assert(result.outputFiles.isEmpty)
+      )
   }

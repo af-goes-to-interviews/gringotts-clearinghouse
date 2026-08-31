@@ -24,11 +24,13 @@ class ExtractorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAndA
     temporaryFiles += Files.createTempFile(inputDirPath, "invalid_file", ".mystery")
     temporaryFiles += inputDirPath
 
-    Extractor.extract(inputDirPath.toString).asserting(result =>
-      assert(result.size == 1)
-      assert(result.keysIterator.next().toString.contains("valid_file"))
-      assert(result.valuesIterator.next().contains("Hello!"))
-    )
+    Extractor
+      .extract(inputDirPath.toString)
+      .asserting(result =>
+        assert(result.size == 1)
+        assert(result.keysIterator.next().toString.contains("valid_file"))
+        assert(result.valuesIterator.next().contains("Hello!"))
+      )
   }
 
   override def afterAll(): Unit =

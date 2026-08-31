@@ -16,17 +16,19 @@ object Loader:
     for
       _ <- logger.info(s"Delivering work orders into directory path=${config.outputFolder}")
       _ <- writeFile(transformResult.summaryFile, config.outputFolder)
-      _ <- logger.info(s"Writing the summary title=${transformResult.summaryFile.title} completed successfully")
-      _ <- transformResult.outputFiles.traverse {
-        workOrder =>
-          writeFile(workOrder, config.outputFolder)
-            <* logger.info(s"Writing the work order ${workOrder.title} completed successfully")
+      _ <- logger.info(
+        s"Writing the summary title=${transformResult.summaryFile.title} completed successfully"
+      )
+      _ <- transformResult.outputFiles.traverse { workOrder =>
+        writeFile(workOrder, config.outputFolder)
+          <* logger.info(s"Writing the work order ${workOrder.title} completed successfully")
       }
       _ <- logger.info("Delivering work orders completed successfully")
     yield ()
 
   def writeFile(file: SimpleFileAbstraction, dirPath: String): IO[Unit] =
-    val resource = Resource.make(IO(Files.newBufferedWriter(Paths.get(dirPath, file.title))))(writer => IO(writer.close()))
+    val resource =
+      Resource.make(IO(Files.newBufferedWriter(Paths.get(dirPath, file.title))))(writer => IO(writer.close()))
 
     resource.use { writer =>
       IO(writer.write(file.content))

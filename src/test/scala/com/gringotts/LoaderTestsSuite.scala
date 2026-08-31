@@ -22,15 +22,15 @@ class LoaderTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAndAfte
     outputDir = Files.createTempDirectory("gringotts-clearinghouse_test-output")
 
   override def afterAll(): Unit =
-    Files.walk(outputDir)
+    Files
+      .walk(outputDir)
       .sorted(java.util.Comparator.reverseOrder())
       .forEach(Files.delete(_))
 
   test("Load - success") {
     val config = Configuration("", outputDir.toString, "", "")
     val summary = SimpleFileAbstraction("summary.out", "hello")
-    val workOrders = List(SimpleFileAbstraction("1.out", "howdy"),
-      SimpleFileAbstraction("2.out", "aloha"))
+    val workOrders = List(SimpleFileAbstraction("1.out", "howdy"), SimpleFileAbstraction("2.out", "aloha"))
     val transformResults = TransformResult(summary, workOrders)
 
     for

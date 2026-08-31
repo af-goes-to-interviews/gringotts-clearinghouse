@@ -19,8 +19,10 @@ object GringottsClearinghouse extends IOApp:
       _ <- Loader.load(transformed, config)
     yield ()
 
-    ioActions
-      .attempt.flatMap {
-        case Left(problem) => logger.error(problem)("Pipeline failed with an exception. Please clean the output folder and retry.") *> IO.pure(ExitCode.Error)
-        case Right(_) => logger.info("Pipeline completed successfully") *> IO.pure(ExitCode.Success)
-      }
+    ioActions.attempt.flatMap {
+      case Left(problem) =>
+        logger.error(problem)(
+          "Pipeline failed with an exception. Please clean the output folder and retry."
+        ) *> IO.pure(ExitCode.Error)
+      case Right(_) => logger.info("Pipeline completed successfully") *> IO.pure(ExitCode.Success)
+    }

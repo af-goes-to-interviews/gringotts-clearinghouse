@@ -15,21 +15,29 @@ import scala.util.Try
 object Transformer:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
 
-  def transform(input: Map[Path, Either[ExtractionException, String]], config: Configuration): IO[TransformResult] =
+  def transform(
+      input: Map[Path, Either[ExtractionException, String]],
+      config: Configuration
+  ): IO[TransformResult] =
     for
       inputContents <- validInputContentsFrom(input)
       vaultIdToAmount <- IO(aggregated(inputContents))
       _ <- logger.info(s"Marked ${vaultIdToAmount.size} vault(s) to be visited")
     yield TransformResult(
       summaryFile(vaultIdToAmount, LocalDate.now),
-      workOrders(vaultIdToAmount, LocalDate.now, config))
+      workOrders(vaultIdToAmount, LocalDate.now, config)
+    )
 
-  private def validInputContentsFrom(input: Map[Path, Either[ExtractionException, String]]): IO[List[(Path, (Int, BigDecimal))]] =
+  private def validInputContentsFrom(
+      input: Map[Path, Either[ExtractionException, String]]
+  ): IO[List[(Path, (Int, BigDecimal))]] =
     input.toList.flatTraverse {
       case (path, Right(content)) =>
         validated(content) match
           case Left(exc) =>
-            logger.warn(ExceptionMessages.genericValidationFailure(path.toString, exc.getMessage)).as(List.empty)
+            logger
+              .warn(ExceptionMessages.genericValidationFailure(path.toString, exc.getMessage))
+              .as(List.empty)
           case Right(result) =>
             IO.pure(List(path -> result))
       case _ => IO.pure(List.empty)
@@ -41,7 +49,11 @@ object Transformer:
       _ <- Either.cond(csv.length == 2, (), InvalidContentException(ExceptionMessages.not2rows))
       header = csv(0).split(",")
       values = csv(1).split(",")
-      _ <- Either.cond(header.length == values.length, (), InvalidContentException(ExceptionMessages.headerAndContentFields))
+      _ <- Either.cond(
+        header.length == values.length,
+        (),
+        InvalidContentException(ExceptionMessages.headerAndContentFields)
+      )
       minusAmount <- validatedDebitAmount(header, values)
       plusAmount <- validatedCreditAmount(header, values)
       vaultId <- validatedUdf(header, values)
@@ -52,7 +64,9 @@ object Transformer:
 
     for
       _ <- eitherFromIndexCheck(indexOfDebit, ExceptionMessages.noDebit)
-      minusAmount <- Try(BigDecimal(values(indexOfDebit))).toEither.left.map(_ => InvalidContentException(ExceptionMessages.invalidDebit))
+      minusAmount <- Try(BigDecimal(values(indexOfDebit))).toEither.left.map(_ =>
+        InvalidContentException(ExceptionMessages.invalidDebit)
+      )
     yield minusAmount
 
   private def validatedCreditAmount(header: Array[String], values: Array[String]) =
@@ -60,7 +74,9 @@ object Transformer:
 
     for
       _ <- eitherFromIndexCheck(indexOfCredit, ExceptionMessages.noCredit)
-      plusAmount <- Try(BigDecimal(values(indexOfCredit))).toEither.left.map(_ => InvalidContentException(ExceptionMessages.invalidCredit))
+      plusAmount <- Try(BigDecimal(values(indexOfCredit))).toEither.left.map(_ =>
+        InvalidContentException(ExceptionMessages.invalidCredit)
+      )
     yield plusAmount
 
   private def validatedUdf(header: Array[String], values: Array[String]) =
@@ -68,7 +84,9 @@ object Transformer:
 
     for
       _ <- eitherFromIndexCheck(indexOfUdf, ExceptionMessages.noUdf)
-      udf <- values(indexOfUdf).toIntOption.toRight(InvalidContentException(ExceptionMessages.invalidUdf))
+      udf <- values(indexOfUdf).toIntOption.toRight(
+        InvalidContentException(ExceptionMessages.invalidUdf)
+      )
     yield udf
 
   private def eitherFromIndexCheck(index: Int, msg: String) =
@@ -83,22 +101,38 @@ object Transformer:
       .filterNot(_._2 == 0)
       .toMap
 
-  private def summaryFile(vaultIdToAmount: Map[Int, BigDecimal], today: LocalDate): SimpleFileAbstraction =
+  private def summaryFile(
+      vaultIdToAmount: Map[Int, BigDecimal],
+      today: LocalDate
+  ): SimpleFileAbstraction =
     SimpleFileAbstraction(
       Patterns.summaryFileNamePattern(today),
-      Patterns.summaryFileContentPattern(vaultIdToAmount.size, vaultIdToAmount.keySet.toList.sorted.reverse.mkString("\n")))
+      Patterns.summaryFileContentPattern(
+        vaultIdToAmount.size,
+        vaultIdToAmount.keySet.toList.sorted.reverse.mkString("\n")
+      )
+    )
 
-  private def workOrders(vaultIdToAmount: Map[Int, BigDecimal], today: LocalDate, config: Configuration): List[SimpleFileAbstraction] =
+  private def workOrders(
+      vaultIdToAmount: Map[Int, BigDecimal],
+      today: LocalDate,
+      config: Configuration
+  ): List[SimpleFileAbstraction] =
     vaultIdToAmount
       .map(thing => workOrderContent(thing, today, config))
       .toList
 
-  private def workOrderContent(transactionDetails: (Int, BigDecimal), today: LocalDate, config: Configuration): SimpleFileAbstraction =
+  private def workOrderContent(
+      transactionDetails: (Int, BigDecimal),
+      today: LocalDate,
+      config: Configuration
+  ): SimpleFileAbstraction =
     val (vaultId, amount) = transactionDetails
 
     SimpleFileAbstraction(
       Patterns.outputFileNamePattern(today, vaultId),
       (if amount < 0 then config.workOrderSubtractTemplate
-      else config.workOrderAddTemplate)
+       else config.workOrderAddTemplate)
         .replace(Patterns.keyAmount, amount.abs.toString)
-        .replace(Patterns.keyVaultId, vaultId.toString))
+        .replace(Patterns.keyVaultId, vaultId.toString)
+    )
