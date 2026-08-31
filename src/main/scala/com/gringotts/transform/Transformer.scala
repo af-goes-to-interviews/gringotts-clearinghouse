@@ -2,9 +2,9 @@ package com.gringotts.transform
 
 import cats.effect.IO
 import cats.implicits.*
-import com.gringotts.common.Constants.Transformation.{ExceptionMessages, Fields, Patterns}
-import com.gringotts.common.exceptions.{ExtractionException, InvalidContentException}
-import com.gringotts.common.{Configuration, Constants, SimpleFileAbstraction}
+import com.gringotts.common.Constants.Transformation.{ ExceptionMessages, Fields, Patterns }
+import com.gringotts.common.exceptions.{ ExtractionException, InvalidContentException }
+import com.gringotts.common.{ Configuration, Constants, SimpleFileAbstraction }
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
@@ -17,7 +17,7 @@ object Transformer:
 
   def transform(
       input: Map[Path, Either[ExtractionException, String]],
-      config: Configuration
+      config: Configuration,
   ): IO[TransformResult] =
     for
       inputContents <- validInputContentsFrom(input)
@@ -25,11 +25,11 @@ object Transformer:
       _ <- logger.info(s"Marked ${vaultIdToAmount.size} vault(s) to be visited")
     yield TransformResult(
       summaryFile(vaultIdToAmount, LocalDate.now),
-      workOrders(vaultIdToAmount, LocalDate.now, config)
+      workOrders(vaultIdToAmount, LocalDate.now, config),
     )
 
   private def validInputContentsFrom(
-      input: Map[Path, Either[ExtractionException, String]]
+      input: Map[Path, Either[ExtractionException, String]],
   ): IO[List[(Path, (Int, BigDecimal))]] =
     input.toList.flatTraverse {
       case (path, Right(content)) =>
@@ -52,7 +52,7 @@ object Transformer:
       _ <- Either.cond(
         header.length == values.length,
         (),
-        InvalidContentException(ExceptionMessages.headerAndContentFields)
+        InvalidContentException(ExceptionMessages.headerAndContentFields),
       )
       minusAmount <- validatedDebitAmount(header, values)
       plusAmount <- validatedCreditAmount(header, values)
@@ -65,7 +65,7 @@ object Transformer:
     for
       _ <- eitherFromIndexCheck(indexOfDebit, ExceptionMessages.noDebit)
       minusAmount <- Try(BigDecimal(values(indexOfDebit))).toEither.left.map(_ =>
-        InvalidContentException(ExceptionMessages.invalidDebit)
+        InvalidContentException(ExceptionMessages.invalidDebit),
       )
     yield minusAmount
 
@@ -75,7 +75,7 @@ object Transformer:
     for
       _ <- eitherFromIndexCheck(indexOfCredit, ExceptionMessages.noCredit)
       plusAmount <- Try(BigDecimal(values(indexOfCredit))).toEither.left.map(_ =>
-        InvalidContentException(ExceptionMessages.invalidCredit)
+        InvalidContentException(ExceptionMessages.invalidCredit),
       )
     yield plusAmount
 
@@ -85,7 +85,7 @@ object Transformer:
     for
       _ <- eitherFromIndexCheck(indexOfUdf, ExceptionMessages.noUdf)
       udf <- values(indexOfUdf).toIntOption.toRight(
-        InvalidContentException(ExceptionMessages.invalidUdf)
+        InvalidContentException(ExceptionMessages.invalidUdf),
       )
     yield udf
 
@@ -103,20 +103,20 @@ object Transformer:
 
   private def summaryFile(
       vaultIdToAmount: Map[Int, BigDecimal],
-      today: LocalDate
+      today: LocalDate,
   ): SimpleFileAbstraction =
     SimpleFileAbstraction(
       Patterns.summaryFileNamePattern(today),
       Patterns.summaryFileContentPattern(
         vaultIdToAmount.size,
-        vaultIdToAmount.keySet.toList.sorted.reverse.mkString("\n")
-      )
+        vaultIdToAmount.keySet.toList.sorted.reverse.mkString("\n"),
+      ),
     )
 
   private def workOrders(
       vaultIdToAmount: Map[Int, BigDecimal],
       today: LocalDate,
-      config: Configuration
+      config: Configuration,
   ): List[SimpleFileAbstraction] =
     vaultIdToAmount
       .map(thing => workOrderContent(thing, today, config))
@@ -125,7 +125,7 @@ object Transformer:
   private def workOrderContent(
       transactionDetails: (Int, BigDecimal),
       today: LocalDate,
-      config: Configuration
+      config: Configuration,
   ): SimpleFileAbstraction =
     val (vaultId, amount) = transactionDetails
 
@@ -134,5 +134,5 @@ object Transformer:
       (if amount < 0 then config.workOrderSubtractTemplate
        else config.workOrderAddTemplate)
         .replace(Patterns.keyAmount, amount.abs.toString)
-        .replace(Patterns.keyVaultId, vaultId.toString)
+        .replace(Patterns.keyVaultId, vaultId.toString),
     )

@@ -8,7 +8,7 @@ import org.scalatest.funsuite.AsyncFunSuite
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{Files, Path}
+import java.nio.file.{ Files, Path }
 import scala.collection.mutable.ArrayBuffer
 
 class ExtractorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAndAfterAll {
@@ -29,7 +29,7 @@ class ExtractorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAndA
       .asserting(result =>
         assert(result.size == 1)
         assert(result.keysIterator.next().toString.contains("valid_file"))
-        assert(result.valuesIterator.next().contains("Hello!"))
+        assert(result.valuesIterator.next().contains("Hello!")),
       )
   }
 

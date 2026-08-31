@@ -2,7 +2,7 @@ package com.gringotts
 
 import cats.effect.IO
 import cats.effect.testing.scalatest.AsyncIOSpec
-import com.gringotts.common.{Configuration, SimpleFileAbstraction}
+import com.gringotts.common.{ Configuration, SimpleFileAbstraction }
 import com.gringotts.load.Loader
 import com.gringotts.transform.TransformResult
 import org.scalatest.BeforeAndAfterAll
@@ -10,7 +10,7 @@ import org.scalatest.funsuite.AsyncFunSuite
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{Files, Path}
+import java.nio.file.{ Files, Path }
 import scala.compiletime.uninitialized
 
 class LoaderTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAndAfterAll:

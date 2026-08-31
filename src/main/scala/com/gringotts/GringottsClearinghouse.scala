@@ -1,6 +1,6 @@
 package com.gringotts
 
-import cats.effect.{ExitCode, IO, IOApp}
+import cats.effect.{ ExitCode, IO, IOApp }
 import com.gringotts.config.Configurator
 import com.gringotts.extract.Extractor
 import com.gringotts.load.Loader
@@ -22,7 +22,7 @@ object GringottsClearinghouse extends IOApp:
     ioActions.attempt.flatMap {
       case Left(problem) =>
         logger.error(problem)(
-          "Pipeline failed with an exception. Please clean the output folder and retry."
+          "Pipeline failed with an exception. Please clean the output folder and retry.",
         ) *> IO.pure(ExitCode.Error)
       case Right(_) => logger.info("Pipeline completed successfully") *> IO.pure(ExitCode.Success)
     }

@@ -1,13 +1,13 @@
 package com.gringotts.load
 
-import cats.effect.{IO, Resource}
+import cats.effect.{ IO, Resource }
 import cats.implicits.*
-import com.gringotts.common.{Configuration, SimpleFileAbstraction}
+import com.gringotts.common.{ Configuration, SimpleFileAbstraction }
 import com.gringotts.transform.TransformResult
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{Files, Paths}
+import java.nio.file.{ Files, Paths }
 
 object Loader:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
@@ -17,7 +17,7 @@ object Loader:
       _ <- logger.info(s"Delivering work orders into directory path=${config.outputFolder}")
       _ <- writeFile(transformResult.summaryFile, config.outputFolder)
       _ <- logger.info(
-        s"Writing the summary title=${transformResult.summaryFile.title} completed successfully"
+        s"Writing the summary title=${transformResult.summaryFile.title} completed successfully",
       )
       _ <- transformResult.outputFiles.traverse { workOrder =>
         writeFile(workOrder, config.outputFolder)

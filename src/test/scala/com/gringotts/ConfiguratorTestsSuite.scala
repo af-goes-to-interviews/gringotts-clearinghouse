@@ -3,7 +3,7 @@ package com.gringotts
 import cats.effect.IO
 import cats.effect.testing.scalatest.AsyncIOSpec
 import com.gringotts.common.Constants
-import com.gringotts.common.Constants.Configuration.{ExceptionMessages, Keys}
+import com.gringotts.common.Constants.Configuration.{ ExceptionMessages, Keys }
 import com.gringotts.common.exceptions.ConfigurationException
 import com.gringotts.config.Configurator
 import org.scalatest.BeforeAndAfterAll
@@ -11,7 +11,7 @@ import org.scalatest.funsuite.AsyncFunSuite
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{Files, Paths}
+import java.nio.file.{ Files, Paths }
 import scala.collection.mutable.ArrayBuffer
 
 class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeAndAfterAll:
@@ -35,25 +35,25 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
       Keys.inputFolder -> input,
       Keys.outputFolder -> output,
       Keys.workOrderAddTemplate -> "placeholder 1",
-      Keys.workOrderSubtractTemplate -> "placeholder 2"
+      Keys.workOrderSubtractTemplate -> "placeholder 2",
     )
 
   test("Parse - success") {
     val configFilePath = createTempFile("""thing=hello
-        |
-        |=nope
-        |not-this-one    =
-        |# some comment
-        |  ### another comment
-        | anotherThing =   anotherHello
-        |""".stripMargin)
+                                          |
+                                          |=nope
+                                          |not-this-one    =
+                                          |# some comment
+                                          |  ### another comment
+                                          | anotherThing =   anotherHello
+                                          |""".stripMargin)
 
     Configurator
       .parse(configFilePath)
       .asserting(result =>
         assert(result.keySet.size == 2)
         assert(result.get("thing").contains("hello"))
-        assert(result.get("anotherThing").contains("anotherHello"))
+        assert(result.get("anotherThing").contains("anotherHello")),
       )
   }
 
@@ -85,8 +85,8 @@ class ConfiguratorTestsSuite extends AsyncFunSuite with AsyncIOSpec with BeforeA
         Keys.inputFolder -> "input",
         Keys.outputFolder -> "output",
         Keys.workOrderAddTemplate -> "template 1",
-        Keys.workOrderSubtractTemplate -> "template 2"
-      )
+        Keys.workOrderSubtractTemplate -> "template 2",
+      ),
     )
 
     assert(config.inputFolder == "input")

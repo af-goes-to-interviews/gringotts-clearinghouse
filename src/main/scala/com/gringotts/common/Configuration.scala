@@ -4,5 +4,5 @@ case class Configuration(
     inputFolder: String,
     outputFolder: String,
     workOrderAddTemplate: String,
-    workOrderSubtractTemplate: String
+    workOrderSubtractTemplate: String,
 )

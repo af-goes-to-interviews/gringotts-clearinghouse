@@ -1,13 +1,13 @@
 package com.gringotts.config
 
-import cats.effect.{IO, Resource}
+import cats.effect.{ IO, Resource }
 import com.gringotts.common.Constants.Configuration.*
 import com.gringotts.common.exceptions.ConfigurationException
-import com.gringotts.common.{Configuration, Constants}
+import com.gringotts.common.{ Configuration, Constants }
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{Files, Paths}
+import java.nio.file.{ Files, Paths }
 import scala.io.Source
 
 object Configurator:
@@ -39,7 +39,7 @@ object Configurator:
                 case Array(k, v) if !k.isBlank && !v.isBlank => Some(k.trim -> v.trim)
                 case _                                       => None
             }
-            .toMap
+            .toMap,
         )
       }
 
@@ -63,7 +63,7 @@ object Configurator:
       inputFolder = config(Keys.inputFolder),
       outputFolder = config(Keys.outputFolder),
       workOrderAddTemplate = config(Keys.workOrderAddTemplate),
-      workOrderSubtractTemplate = config(Keys.workOrderSubtractTemplate)
+      workOrderSubtractTemplate = config(Keys.workOrderSubtractTemplate),
     )
 
   private def isFolderKeyAlright(config: Map[String, String], key: String): Boolean =

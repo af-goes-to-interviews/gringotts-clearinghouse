@@ -1,12 +1,12 @@
 package com.gringotts.extract
 
-import cats.effect.{IO, Resource}
+import cats.effect.{ IO, Resource }
 import cats.syntax.all.*
 import com.gringotts.common.exceptions.ExtractionException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{Files, Path, Paths}
+import java.nio.file.{ Files, Path, Paths }
 import scala.io.Source
 import scala.jdk.CollectionConverters.*
 import scala.util.Left
@@ -24,7 +24,7 @@ object Extractor:
           *> enrichWithContent(inputFilePath)
             .handleErrorWith(problem =>
               logger.error(problem)(s"Failed to read file: path=${inputFilePath.toString}")
-                *> IO.pure(inputFilePath -> Left(ExtractionException(problem.getMessage)))
+                *> IO.pure(inputFilePath -> Left(ExtractionException(problem.getMessage))),
             )
       }
       _ <- logger.info("Extraction completed successfully")
@@ -40,7 +40,7 @@ object Extractor:
             .asScala
             .filter(Files.isRegularFile(_))
             .filter(_.toString.endsWith(".in"))
-            .toList
+            .toList,
         )
       }
 
