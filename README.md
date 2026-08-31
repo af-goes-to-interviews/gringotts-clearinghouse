@@ -1,5 +1,5 @@
 # Gringotts Clearinghouse
- 
+
 ## Table of Contents
 1. [Context](#context)
 2. [Requirements](#requirements)
@@ -40,13 +40,13 @@ We'll be building a daily monolithic ETL pipeline that reads the files from a co
 ## Architecture & Data Flow
 The architecture of the Gringotts Clearinghouse project is designed to facilitate the efficient processing of Muggle bank transaction data. It consists of the following key components:
 - Extraction: The pipeline reads transaction data from a configurable input folder. Input files are expected to have the .in extension
-- Transformation: 
-    - Validation: Each input file must be a valid CSV, containing mandatory values for the following keys: 
+- Transformation:
+    - Validation: Each input file must be a valid CSV, containing mandatory values for the following keys:
         - Credit (decimal)
         - Debit (decimal)
         - UDF (integer)
     - Aggregation: Financial transactions are grouped by vault ID (stored as UDF in the input CSV), summing the Credit values and subtracting the Debit values, to obtain the final amount that needs to be deposited or withdrawn from the vault
-    - Formatting: Configurable templates for work orders are applied to the resulting aggregations, generating the contents of the work orders. A summary is also produced, detailing the total amount of affected vaults and the suggested order of visiting 
+    - Formatting: Configurable templates for work orders are applied to the resulting aggregations, generating the contents of the work orders. A summary is also produced, detailing the total amount of affected vaults and the suggested order of visiting
 - Loading: The work orders and summary are written to a configurable output folder
 
 The flow diagram:
@@ -64,8 +64,8 @@ The flow diagram:
 Before running the Gringotts Clearinghouse project, ensure you have the following installed:
 
 - **Java**: Version 17 or higher
-- **Scala**: Version 3.5.1 or higher
-- **SBT**: Version 1.10.2 or higher
+- **Scala**: Version 3.3.8 LTS
+- **SBT**: Version 1.12.15 or higher
 
 You can verify the installations by running the following commands in your terminal:
 
@@ -89,7 +89,7 @@ OUTPUT_FOLDER=/for_goblins/
 WORK_ORDER_ADD_GOLD_TEMPLATE=Hello, add {{amount}} to vault {{vaultId}}
 WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultId}}
 ```
-A sample configuration file is included in the project, named 
+A sample configuration file is included in the project, named
 ```sample.conf```
 
 ### Running the Pipeline
@@ -114,9 +114,9 @@ chmod u+x scripts/rerun_pipeline.sh
 ```
 
 
-## Testing 
-### Unit Tests 
-The project includes unit tests for each stage of the pipeline to ensure the correctness and reliability of the transformations. 
+## Testing
+### Unit Tests
+The project includes unit tests for each stage of the pipeline to ensure the correctness and reliability of the transformations.
 
 To run the tests, execute the following in your terminal (project directory):
 ```bash
@@ -144,11 +144,11 @@ Harry Potter,1234567892,Online Shopping,Shopping,Gold,20.00,0.00,930.00,55556666
 the output would be:
 - 14-10-2024_vault_9879.work_order
 ```
-Put 1000 
+Put 1000
 ```
 - 14-10-2024_vault_123.work_order
 ```
-Take 70 
+Take 70
 ```
 - 14-10-2024.summary
 ```
@@ -198,12 +198,12 @@ Data is aggregated in memory, which is manageable with small datasets.
 ## Security
 The input and output folders must have the following permissions:
 
-- **Input Folder**: 
-  - Write access for the Muggle bank 
+- **Input Folder**:
+  - Write access for the Muggle bank
   - Read and write access for the pipeline
-  
-- **Output Folder**: 
-  - Write access for the pipeline 
+
+- **Output Folder**:
+  - Write access for the pipeline
   - Read access for all goblins needing to access the work orders
 
 These must be set before running the pipeline and every time the input or output folders are changed.

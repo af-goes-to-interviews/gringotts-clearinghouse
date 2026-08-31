@@ -1,7 +1,7 @@
 import sbtassembly.AssemblyKeys.assemblyMergeStrategy
 import sbtassembly.MergeStrategy
 
-val scala3Version = "3.5.1"
+val scala3Version = "3.3.8"
 
 lazy val root = project
   .in(file("."))
@@ -11,12 +11,12 @@ lazy val root = project
     scalaVersion := scala3Version,
 
     libraryDependencies ++= Seq(
-      "org.scalameta" %% "munit" % "1.0.0" % Test,
-      "org.typelevel" %% "cats-effect-testing-scalatest" % "1.5.0" % Test,
-      "org.typelevel" %% "cats-effect" % "3.5.4",
-      "org.typelevel" %% "log4cats-core" % "2.7.0",
-      "org.typelevel" %% "log4cats-slf4j" % "2.7.0",
-      "ch.qos.logback" % "logback-classic" % "1.5.10"
+      "org.scalameta" %% "munit" % "1.3.4" % Test,
+      "org.typelevel" %% "cats-effect-testing-scalatest" % "1.8.0" % Test,
+      "org.typelevel" %% "cats-effect" % "3.7.1",
+      "org.typelevel" %% "log4cats-core" % "2.8.0",
+      "org.typelevel" %% "log4cats-slf4j" % "2.8.0",
+      "ch.qos.logback" % "logback-classic" % "1.6.3"
     ),
     assembly / mainClass := Some("com.gringotts.GringottsClearinghouse"),
     assembly / assemblyMergeStrategy := {
