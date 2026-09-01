@@ -2,7 +2,7 @@ package com.gringotts.load
 
 import cats.effect.IO
 import cats.effect.Resource
-import cats.implicits._
+import cats.implicits.*
 import com.gringotts.common.Configuration
 import com.gringotts.common.SimpleFileAbstraction
 import com.gringotts.transform.TransformResult

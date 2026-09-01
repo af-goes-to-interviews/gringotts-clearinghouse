@@ -1,7 +1,7 @@
 package com.gringotts.transform
 
 import cats.effect.IO
-import cats.implicits._
+import cats.implicits.*
 import com.gringotts.common.Configuration
 import com.gringotts.common.Constants.Transformation.ExceptionMessages
 import com.gringotts.common.Constants.Transformation.Fields
