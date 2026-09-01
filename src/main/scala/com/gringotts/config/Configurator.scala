@@ -1,13 +1,15 @@
 package com.gringotts.config
 
-import cats.effect.{ IO, Resource }
-import com.gringotts.common.Constants.Configuration.*
+import cats.effect.IO
+import cats.effect.Resource
+import com.gringotts.common.Configuration
+import com.gringotts.common.Constants.Configuration._
 import com.gringotts.common.exceptions.ConfigurationException
-import com.gringotts.common.{ Configuration, Constants }
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{ Files, Paths }
+import java.nio.file.Files
+import java.nio.file.Paths
 import scala.io.Source
 
 object Configurator:

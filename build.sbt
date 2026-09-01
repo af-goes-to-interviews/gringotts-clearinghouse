@@ -9,6 +9,8 @@ lazy val root = project
     name := "gringotts-clearinghouse",
     version := "1.0",
     scalaVersion := scala3Version,
+    semanticdbEnabled := true,
+    scalacOptions += "-Wunused:imports",
 
     libraryDependencies ++= Seq(
       "org.scalameta" %% "munit" % "1.3.4" % Test,

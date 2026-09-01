@@ -1,13 +1,16 @@
 package com.gringotts.load
 
-import cats.effect.{ IO, Resource }
-import cats.implicits.*
-import com.gringotts.common.{ Configuration, SimpleFileAbstraction }
+import cats.effect.IO
+import cats.effect.Resource
+import cats.implicits._
+import com.gringotts.common.Configuration
+import com.gringotts.common.SimpleFileAbstraction
 import com.gringotts.transform.TransformResult
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.{ Files, Paths }
+import java.nio.file.Files
+import java.nio.file.Paths
 
 object Loader:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
