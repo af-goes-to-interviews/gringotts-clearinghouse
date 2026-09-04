@@ -2,7 +2,7 @@ package com.gringotts.extract
 
 import cats.effect.IO
 import cats.effect.Resource
-import cats.syntax.all.*
+import cats.syntax.all._
 import com.gringotts.common.exceptions.ExtractionException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
@@ -11,7 +11,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import scala.io.Source
-import scala.jdk.CollectionConverters.*
+import scala.jdk.CollectionConverters._
 import scala.util.Left
 
 object Extractor:

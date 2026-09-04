@@ -3,7 +3,7 @@ package com.gringotts.config
 import cats.effect.IO
 import cats.effect.Resource
 import com.gringotts.common.Configuration
-import com.gringotts.common.Constants.Configuration.*
+import com.gringotts.common.Constants.Configuration._
 import com.gringotts.common.exceptions.ConfigurationException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
@@ -48,15 +48,15 @@ object Configurator:
   def validate(config: Map[String, String]): IO[Map[String, String]] =
     for
       _ <-
-        if config.keySet.size != countKeys then ioRaiseErrorWithException(ExceptionMessages.missingKeys)
+        if config.keySet.size != countKeys then IO.raiseError(ConfigurationException(ExceptionMessages.missingKeys))
         else IO.unit
       _ <-
         if !isFolderKeyAlright(config, Keys.inputFolder) then
-          ioRaiseErrorWithException(ExceptionMessages.inputFolderDoesntExist)
+          IO.raiseError(ConfigurationException(ExceptionMessages.inputFolderDoesntExist))
         else IO.unit
       _ <-
         if !isFolderKeyAlright(config, Keys.outputFolder) then
-          ioRaiseErrorWithException(ExceptionMessages.outputFolderDoesntExist)
+          IO.raiseError(ConfigurationException(ExceptionMessages.outputFolderDoesntExist))
         else IO.unit
     yield config
 
@@ -70,6 +70,3 @@ object Configurator:
 
   private def isFolderKeyAlright(config: Map[String, String], key: String): Boolean =
     config.contains(key) && Files.exists(Paths.get(config(key)))
-
-  private def ioRaiseErrorWithException(msg: String): IO[ConfigurationException] =
-    IO.raiseError(ConfigurationException(msg))

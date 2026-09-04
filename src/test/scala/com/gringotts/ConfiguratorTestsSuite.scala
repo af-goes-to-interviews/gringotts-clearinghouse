@@ -4,7 +4,7 @@ import cats.effect.IO
 import com.gringotts.common.Constants.Configuration.ExceptionMessages
 import com.gringotts.common.Constants.Configuration.Keys
 import com.gringotts.config.Configurator
-import munit.ScalaCheckSuite
+import munit.{ CatsEffectSuite, ScalaCheckSuite }
 import org.scalacheck.Gen
 import org.scalacheck.Prop
 import org.scalacheck.Prop.forAll
@@ -15,7 +15,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import scala.collection.mutable.ArrayBuffer
 
-class ConfiguratorTestsSuite extends ScalaCheckSuite:
+class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
   private val temporaryFilesPaths = ArrayBuffer.empty[Path]
 
@@ -66,6 +66,19 @@ class ConfiguratorTestsSuite extends ScalaCheckSuite:
       .attempt
       .map: result =>
         result.isRight
+
+  test("Validate - failure - bogus keys"):
+    Configurator
+      .validate(Map("k1" -> "v1", "k2" -> "v2", "k3" -> "v3", "k4" -> "v4"))
+      .attempt
+      .map {
+        case Left(error) =>
+          println("hello? " + error.getMessage)
+          assertEquals(ExceptionMessages.inputFolderDoesntExist, error.getMessage)
+        case Right(result) =>
+          println("test")
+          fail("Unexpected success")
+      }
 
   test("Validate - failure - not all keys are present"):
     Configurator

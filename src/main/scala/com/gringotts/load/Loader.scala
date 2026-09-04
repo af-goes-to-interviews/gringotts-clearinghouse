@@ -1,19 +1,17 @@
 package com.gringotts.load
 
 import cats.effect.IO
-import cats.effect.Resource
-import cats.implicits.*
+import cats.implicits._
 import com.gringotts.common.Configuration
 import com.gringotts.common.SimpleFileAbstraction
 import com.gringotts.transform.TransformResult
-import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.nio.file.Files
 import java.nio.file.Paths
 
 object Loader:
-  given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+  private val logger = Slf4jLogger.getLogger[IO]
 
   def load(transformResult: TransformResult, config: Configuration): IO[Unit] =
     for
@@ -30,9 +28,4 @@ object Loader:
     yield ()
 
   private def writeFile(file: SimpleFileAbstraction, dirPath: String): IO[Unit] =
-    val resource =
-      Resource.make(IO(Files.newBufferedWriter(Paths.get(dirPath, file.title))))(writer => IO(writer.close()))
-
-    resource.use { writer =>
-      IO(writer.write(file.content))
-    }
+    IO.blocking(Files.writeString(Paths.get(dirPath, file.title), file.content)).void
