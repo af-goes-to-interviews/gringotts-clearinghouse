@@ -29,7 +29,7 @@ object Loader:
       _ <- logger.info("Delivering work orders completed successfully")
     yield ()
 
-  def writeFile(file: SimpleFileAbstraction, dirPath: String): IO[Unit] =
+  private def writeFile(file: SimpleFileAbstraction, dirPath: String): IO[Unit] =
     val resource =
       Resource.make(IO(Files.newBufferedWriter(Paths.get(dirPath, file.title))))(writer => IO(writer.close()))
 

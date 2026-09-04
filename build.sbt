@@ -13,16 +13,19 @@ lazy val root = project
     scalacOptions += "-Wunused:imports",
 
     libraryDependencies ++= Seq(
-      "org.scalameta" %% "munit" % "1.3.4" % Test,
-      "org.typelevel" %% "cats-effect-testing-scalatest" % "1.8.0" % Test,
+      "org.scalameta" %% "munit" % "1.3.6" % Test,
+      "org.scalameta" %% "munit-scalacheck" % "1.3.1" % Test,
+      "org.typelevel" %% "munit-cats-effect" % "2.2.0" % Test,
+      "org.scalacheck" %% "scalacheck" % "1.20.0" % Test,
       "org.typelevel" %% "cats-effect" % "3.7.1",
       "org.typelevel" %% "log4cats-core" % "2.8.0",
       "org.typelevel" %% "log4cats-slf4j" % "2.8.0",
-      "ch.qos.logback" % "logback-classic" % "1.6.3"
+      "ch.qos.logback" % "logback-classic" % "1.6.3",
     ),
+    testFrameworks += new TestFramework("munit.Framework"),
     assembly / mainClass := Some("com.gringotts.GringottsClearinghouse"),
     assembly / assemblyMergeStrategy := {
       case "module-info.class" => MergeStrategy.discard
-      case x => MergeStrategy.first
-    }
+      case x                   => MergeStrategy.first
+    },
   )
