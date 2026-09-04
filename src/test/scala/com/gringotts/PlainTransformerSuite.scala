@@ -3,9 +3,10 @@ package com.gringotts
 import com.gringotts.common.Constants.Transformation.ExceptionMessages
 import com.gringotts.common.exceptions.InvalidContentException
 import com.gringotts.transform.Transformer
-import munit.{ FunSuite, ScalaCheckSuite }
-import org.scalacheck.Prop.forAll
+import munit.FunSuite
+import munit.ScalaCheckSuite
 import org.scalacheck.Gen
+import org.scalacheck.Prop.forAll
 
 class PlainTransformerSuite extends ScalaCheckSuite:
   private val nonEmptyAlphaNumGen: Gen[String] =

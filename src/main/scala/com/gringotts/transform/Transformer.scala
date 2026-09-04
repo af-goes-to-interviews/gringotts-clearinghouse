@@ -25,7 +25,7 @@ object Transformer:
   ): IO[TransformResult] =
     for
       inputContents <- validInputContentsFrom(input)
-      vaultIdToAmount <- IO(aggregated(inputContents))
+      vaultIdToAmount <- IO.pure(aggregated(inputContents))
       _ <- logger.info(s"Marked ${vaultIdToAmount.size} vault(s) to be visited")
     yield TransformResult(
       summaryFile(vaultIdToAmount, LocalDate.now),
