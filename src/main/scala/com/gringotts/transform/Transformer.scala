@@ -1,12 +1,12 @@
 package com.gringotts.transform
 
 import cats.effect.IO
-import cats.implicits._
+import cats.implicits.*
 import com.gringotts.common.Configuration
-import com.gringotts.common.Constants.Transformation.ExceptionMessages
-import com.gringotts.common.Constants.Transformation.Fields
-import com.gringotts.common.Constants.Transformation.Patterns
 import com.gringotts.common.SimpleFileAbstraction
+import com.gringotts.common.Transformation.ExceptionMessages
+import com.gringotts.common.Transformation.Fields
+import com.gringotts.common.Transformation.Patterns
 import com.gringotts.common.exceptions.ExtractionException
 import com.gringotts.common.exceptions.InvalidContentException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
@@ -14,7 +14,6 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.nio.file.Path
 import java.time.LocalDate
-import scala.util.Try
 
 object Transformer:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
@@ -48,7 +47,7 @@ object Transformer:
     }
 
   def validated(input: String): Either[InvalidContentException, (Int, BigDecimal)] =
-    val csv = input.split("\\n").filterNot(_.isBlank)
+    val csv = input.linesIterator.filterNot(_.isBlank).toArray
     for
       _ <- Either.cond(csv.length == 2, (), InvalidContentException(ExceptionMessages.not2rows))
       header = csv(0).split(",")
@@ -58,32 +57,38 @@ object Transformer:
         (),
         InvalidContentException(ExceptionMessages.headerAndContentFields),
       )
-      minusAmount <- validatedDebitAmount(header, values)
-      plusAmount <- validatedCreditAmount(header, values)
+      debitAmount <- validatedDebitAmount(header, values)
+      creditAmount <- validatedCreditAmount(header, values)
       vaultId <- validatedUdf(header, values)
-    yield (vaultId, plusAmount - minusAmount)
+    yield (vaultId, creditAmount - debitAmount)
 
-  private def validatedDebitAmount(header: Array[String], values: Array[String]) =
+  private def validatedDebitAmount(
+      header: Array[String],
+      values: Array[String],
+  ): Either[InvalidContentException, BigDecimal] =
     val indexOfDebit = header.indexOf(Fields.debit)
 
     for
       _ <- eitherFromIndexCheck(indexOfDebit, ExceptionMessages.noDebit)
-      minusAmount <- Try(BigDecimal(values(indexOfDebit))).toEither.left.map(_ =>
-        InvalidContentException(ExceptionMessages.invalidDebit),
-      )
+      minusAmount <- Either
+        .catchOnly[NumberFormatException](BigDecimal(values(indexOfDebit)))
+        .leftMap(_ => InvalidContentException(ExceptionMessages.invalidDebit))
     yield minusAmount
 
-  private def validatedCreditAmount(header: Array[String], values: Array[String]) =
+  private def validatedCreditAmount(
+      header: Array[String],
+      values: Array[String],
+  ): Either[InvalidContentException, BigDecimal] =
     val indexOfCredit = header.indexOf(Fields.credit)
 
     for
       _ <- eitherFromIndexCheck(indexOfCredit, ExceptionMessages.noCredit)
-      plusAmount <- Try(BigDecimal(values(indexOfCredit))).toEither.left.map(_ =>
-        InvalidContentException(ExceptionMessages.invalidCredit),
-      )
+      plusAmount <- Either
+        .catchOnly[NumberFormatException](BigDecimal(values(indexOfCredit)))
+        .leftMap(_ => InvalidContentException(ExceptionMessages.invalidCredit))
     yield plusAmount
 
-  private def validatedUdf(header: Array[String], values: Array[String]) =
+  private def validatedUdf(header: Array[String], values: Array[String]): Either[InvalidContentException, Int] =
     val indexOfUdf = header.indexOf(Fields.udf)
 
     for
@@ -98,7 +103,8 @@ object Transformer:
 
   def aggregated(inputFiles: List[(Path, (Int, BigDecimal))]): Map[Int, BigDecimal] =
     inputFiles
-      .map((_, info) => info._1 -> info._2)
+      .map:
+        case (_, (vaultId, amount)) => vaultId -> amount
       .groupBy(_._1) // vaultId
       .view
       .mapValues(_.map(_._2).sum)

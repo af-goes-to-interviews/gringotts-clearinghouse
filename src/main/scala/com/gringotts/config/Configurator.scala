@@ -2,8 +2,8 @@ package com.gringotts.config
 
 import cats.effect.IO
 import cats.effect.Resource
+import com.gringotts.common.Config.*
 import com.gringotts.common.Configuration
-import com.gringotts.common.Constants.Configuration._
 import com.gringotts.common.exceptions.ConfigurationException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
@@ -22,7 +22,7 @@ object Configurator:
         for
           _ <- logger.info(s"Loading configuration file: path=$configFilePath")
           config <- parse(configFilePath)
-          _ <- logger.info(s"Configuration file loaded successfully")
+          _ <- logger.info("Configuration file loaded successfully")
           validatedConfig <- validate(config)
           _ <- logger.info("Configuration file validated successfully")
         yield createConfiguration(validatedConfig)
@@ -30,8 +30,8 @@ object Configurator:
   def parse(configFilePath: String): IO[Map[String, String]] =
     Resource
       .fromAutoCloseable(IO.blocking(Source.fromFile(configFilePath)))
-      .use { source =>
-        IO(
+      .use: source =>
+        IO.blocking(
           source
             .getLines()
             .filterNot(_.isBlank)
@@ -43,21 +43,16 @@ object Configurator:
             }
             .toMap,
         )
-      }
 
   def validate(config: Map[String, String]): IO[Map[String, String]] =
     for
-      _ <-
-        if config.keySet.size != countKeys then IO.raiseError(ConfigurationException(ExceptionMessages.missingKeys))
-        else IO.unit
-      _ <-
-        if !isFolderKeyAlright(config, Keys.inputFolder) then
-          IO.raiseError(ConfigurationException(ExceptionMessages.inputFolderDoesntExist))
-        else IO.unit
-      _ <-
-        if !isFolderKeyAlright(config, Keys.outputFolder) then
-          IO.raiseError(ConfigurationException(ExceptionMessages.outputFolderDoesntExist))
-        else IO.unit
+      _ <- IO.raiseWhen(config.size != countKeys)(ConfigurationException(ExceptionMessages.missingKeys))
+      _ <- IO.raiseWhen(!isFolderKeyAlright(config, Keys.inputFolder))(
+        ConfigurationException(ExceptionMessages.inputFolderDoesntExist),
+      )
+      _ <- IO.raiseWhen(!isFolderKeyAlright(config, Keys.outputFolder))(
+        ConfigurationException(ExceptionMessages.outputFolderDoesntExist),
+      )
     yield config
 
   def createConfiguration(config: Map[String, String]): Configuration =

@@ -1,6 +1,6 @@
 package com.gringotts
 
-import com.gringotts.common.Constants.Transformation.ExceptionMessages
+import com.gringotts.common.Transformation.ExceptionMessages
 import com.gringotts.common.exceptions.InvalidContentException
 import com.gringotts.transform.Transformer
 import munit.FunSuite
@@ -15,11 +15,10 @@ class PlainTransformerSuite extends ScalaCheckSuite:
       rest <- Gen.alphaNumStr
     yield s"$letter$rest"
 
-  test("Validate - failure - empty content") {
+  test("Validate - failure - empty content"):
     val result = Transformer.validated("")
 
     assertFailure(result, ExceptionMessages.not2rows)
-  }
 
   test("Validate - failure - different number of fields"):
     val result = Transformer.validated("""
@@ -92,6 +91,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
 
       assertFailure(result, ExceptionMessages.invalidDebit)
     }
+
   property("Validate - success - integer UDF field"):
     forAll(Gen.posNum[Int]) { vaultId =>
       val result = Transformer.validated(s"""

@@ -12,7 +12,7 @@ import java.nio.file.Paths
 class TransformerTestsSuite extends CatsEffectSuite:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
 
-  test("Aggregate - success") {
+  test("Aggregate - success"):
     val dummyPath = Paths.get("/tmp")
 
     val result = Transformer.aggregated(
@@ -28,7 +28,6 @@ class TransformerTestsSuite extends CatsEffectSuite:
     assert(result.keySet == Set(10, 20))
     assert(result(10) == -5)
     assert(result(20) == 5)
-  }
 
   test("Transform - success - 1 output file"):
     val input = Map(

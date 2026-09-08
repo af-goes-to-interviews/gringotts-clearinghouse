@@ -1,10 +1,11 @@
 package com.gringotts
 
 import cats.effect.IO
-import com.gringotts.common.Constants.Configuration.ExceptionMessages
-import com.gringotts.common.Constants.Configuration.Keys
+import com.gringotts.common.Config.ExceptionMessages
+import com.gringotts.common.Config.Keys
 import com.gringotts.config.Configurator
-import munit.{ CatsEffectSuite, ScalaCheckSuite }
+import munit.CatsEffectSuite
+import munit.ScalaCheckSuite
 import org.scalacheck.Gen
 import org.scalacheck.Prop
 import org.scalacheck.Prop.forAll
