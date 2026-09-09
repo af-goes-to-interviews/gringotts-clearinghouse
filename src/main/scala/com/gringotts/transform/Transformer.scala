@@ -4,9 +4,6 @@ import cats.effect.IO
 import cats.implicits.*
 import com.gringotts.common.Configuration
 import com.gringotts.common.SimpleFileAbstraction
-import com.gringotts.common.Transformation.ExceptionMessages
-import com.gringotts.common.Transformation.Fields
-import com.gringotts.common.Transformation.Patterns
 import com.gringotts.common.exceptions.ExtractionException
 import com.gringotts.common.exceptions.InvalidContentException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
@@ -15,8 +12,15 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 import java.nio.file.Path
 import java.time.LocalDate
 
+import InvalidContentException.*
+
 object Transformer:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+
+  object Fields:
+    val Credit = "Credit"
+    val Debit = "Debit"
+    val udf = "UDF"
 
   def transform(
       input: Map[Path, Either[ExtractionException, String]],
@@ -27,8 +31,10 @@ object Transformer:
       vaultIdToAmount <- IO.pure(aggregated(inputContents))
       _ <- logger.info(s"Marked ${vaultIdToAmount.size} vault(s) to be visited")
     yield TransformResult(
-      summaryFile(vaultIdToAmount, LocalDate.now),
-      workOrders(vaultIdToAmount, LocalDate.now, config),
+      SimpleFileAbstraction.summaryFile(vaultIdToAmount, LocalDate.now),
+      vaultIdToAmount
+        .map(SimpleFileAbstraction.workOrderContent(_, LocalDate.now, config))
+        .toList,
     )
 
   private def validInputContentsFrom(
@@ -39,7 +45,7 @@ object Transformer:
         validated(content) match
           case Left(exc) =>
             logger
-              .warn(ExceptionMessages.genericValidationFailure(path.toString, exc.getMessage))
+              .warn(genericValidationFailure(path.toString, exc.getMessage))
               .as(List.empty)
           case Right(result) =>
             IO.pure(List(path -> result))
@@ -49,13 +55,13 @@ object Transformer:
   def validated(input: String): Either[InvalidContentException, (Int, BigDecimal)] =
     val csv = input.linesIterator.filterNot(_.isBlank).toArray
     for
-      _ <- Either.cond(csv.length == 2, (), InvalidContentException(ExceptionMessages.not2rows))
+      _ <- Either.cond(csv.length == 2, (), InvalidContentException(Not2rows))
       header = csv(0).split(",")
       values = csv(1).split(",")
       _ <- Either.cond(
         header.length == values.length,
         (),
-        InvalidContentException(ExceptionMessages.headerAndContentFields),
+        InvalidContentException(HeaderAndContentFields),
       )
       debitAmount <- validatedDebitAmount(header, values)
       creditAmount <- validatedCreditAmount(header, values)
@@ -66,35 +72,35 @@ object Transformer:
       header: Array[String],
       values: Array[String],
   ): Either[InvalidContentException, BigDecimal] =
-    val indexOfDebit = header.indexOf(Fields.debit)
+    val indexOfDebit = header.indexOf(Fields.Debit)
 
     for
-      _ <- eitherFromIndexCheck(indexOfDebit, ExceptionMessages.noDebit)
+      _ <- eitherFromIndexCheck(indexOfDebit, NoDebit)
       minusAmount <- Either
         .catchOnly[NumberFormatException](BigDecimal(values(indexOfDebit)))
-        .leftMap(_ => InvalidContentException(ExceptionMessages.invalidDebit))
+        .leftMap(_ => InvalidContentException(InvalidDebit))
     yield minusAmount
 
   private def validatedCreditAmount(
       header: Array[String],
       values: Array[String],
   ): Either[InvalidContentException, BigDecimal] =
-    val indexOfCredit = header.indexOf(Fields.credit)
+    val indexOfCredit = header.indexOf(Fields.Credit)
 
     for
-      _ <- eitherFromIndexCheck(indexOfCredit, ExceptionMessages.noCredit)
+      _ <- eitherFromIndexCheck(indexOfCredit, NoCredit)
       plusAmount <- Either
         .catchOnly[NumberFormatException](BigDecimal(values(indexOfCredit)))
-        .leftMap(_ => InvalidContentException(ExceptionMessages.invalidCredit))
+        .leftMap(_ => InvalidContentException(InvalidCredit))
     yield plusAmount
 
   private def validatedUdf(header: Array[String], values: Array[String]): Either[InvalidContentException, Int] =
     val indexOfUdf = header.indexOf(Fields.udf)
 
     for
-      _ <- eitherFromIndexCheck(indexOfUdf, ExceptionMessages.noUdf)
+      _ <- eitherFromIndexCheck(indexOfUdf, NoUdf)
       udf <- values(indexOfUdf).toIntOption.toRight(
-        InvalidContentException(ExceptionMessages.invalidUdf),
+        InvalidContentException(InvalidUdf),
       )
     yield udf
 
@@ -110,39 +116,3 @@ object Transformer:
       .mapValues(_.map(_._2).sum)
       .filterNot(_._2 == 0)
       .toMap
-
-  private def summaryFile(
-      vaultIdToAmount: Map[Int, BigDecimal],
-      today: LocalDate,
-  ): SimpleFileAbstraction =
-    SimpleFileAbstraction(
-      Patterns.summaryFileNamePattern(today),
-      Patterns.summaryFileContentPattern(
-        vaultIdToAmount.size,
-        vaultIdToAmount.keySet.toList.sorted.reverse.mkString("\n"),
-      ),
-    )
-
-  private def workOrders(
-      vaultIdToAmount: Map[Int, BigDecimal],
-      today: LocalDate,
-      config: Configuration,
-  ): List[SimpleFileAbstraction] =
-    vaultIdToAmount
-      .map(thing => workOrderContent(thing, today, config))
-      .toList
-
-  private def workOrderContent(
-      transactionDetails: (Int, BigDecimal),
-      today: LocalDate,
-      config: Configuration,
-  ): SimpleFileAbstraction =
-    val (vaultId, amount) = transactionDetails
-
-    SimpleFileAbstraction(
-      Patterns.outputFileNamePattern(today, vaultId),
-      (if amount < 0 then config.workOrderSubtractTemplate
-       else config.workOrderAddTemplate)
-        .replace(Patterns.keyAmount, amount.abs.toString)
-        .replace(Patterns.keyVaultId, vaultId.toString),
-    )

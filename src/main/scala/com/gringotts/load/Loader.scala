@@ -18,14 +18,14 @@ object Loader:
       _ <- logger.info(s"Delivering work orders into directory path=${config.outputFolder}")
       _ <- writeFile(transformResult.summaryFile, config.outputFolder)
       _ <- logger.info(
-        s"Writing the summary title=${transformResult.summaryFile.title} completed successfully",
+        s"Writing the summary title=${transformResult.summaryFile.name} completed successfully",
       )
       _ <- transformResult.outputFiles.traverse { workOrder =>
         writeFile(workOrder, config.outputFolder)
-          <* logger.info(s"Writing the work order ${workOrder.title} completed successfully")
+          <* logger.info(s"Writing the work order ${workOrder.name} completed successfully")
       }
       _ <- logger.info("Delivering work orders completed successfully")
     yield ()
 
   private def writeFile(file: SimpleFileAbstraction, dirPath: String): IO[Unit] =
-    IO.blocking(Files.writeString(Paths.get(dirPath, file.title), file.content)).void
+    IO.blocking(Files.writeString(Paths.get(dirPath, file.name), file.content)).void

@@ -29,9 +29,9 @@ class LoaderTestsSuite extends CatsEffectSuite:
 
     for
       _ <- Loader.load(transformResults, config)
-      summaryContent <- IO(Files.readString(outputDir.resolve(summary.title)))
-      order1Content <- IO(Files.readString(outputDir.resolve(workOrders(0).title)))
-      order2Content <- IO(Files.readString(outputDir.resolve(workOrders(1).title)))
+      summaryContent <- IO(Files.readString(outputDir.resolve(summary.name)))
+      order1Content <- IO(Files.readString(outputDir.resolve(workOrders(0).name)))
+      order2Content <- IO(Files.readString(outputDir.resolve(workOrders(1).name)))
     yield
       assertEquals(summaryContent, "hello")
       assertEquals("howdy", order1Content)

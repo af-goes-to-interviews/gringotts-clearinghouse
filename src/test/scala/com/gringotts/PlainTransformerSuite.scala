@@ -1,7 +1,7 @@
 package com.gringotts
 
-import com.gringotts.common.Transformation.ExceptionMessages
 import com.gringotts.common.exceptions.InvalidContentException
+import com.gringotts.common.exceptions.InvalidContentException.*
 import com.gringotts.transform.Transformer
 import munit.FunSuite
 import munit.ScalaCheckSuite
@@ -18,7 +18,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
   test("Validate - failure - empty content"):
     val result = Transformer.validated("")
 
-    assertFailure(result, ExceptionMessages.not2rows)
+    assertFailure(result, Not2rows)
 
   test("Validate - failure - different number of fields"):
     val result = Transformer.validated("""
@@ -26,7 +26,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                          |1
                                          |""".stripMargin)
 
-    assertFailure(result, ExceptionMessages.headerAndContentFields)
+    assertFailure(result, HeaderAndContentFields)
 
   test("Validate - failure - no credit field"):
     val result = Transformer.validated("""
@@ -34,7 +34,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                          |1,2,3
                                          |""".stripMargin)
 
-    assertFailure(result, ExceptionMessages.noCredit)
+    assertFailure(result, NoCredit)
 
   test("Validate - failure - no debit field"):
     val result = Transformer.validated("""
@@ -42,7 +42,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                          |1,2,3
                                          |""".stripMargin)
 
-    assertFailure(result, ExceptionMessages.noDebit)
+    assertFailure(result, NoDebit)
 
   test("Validate - failure - no UDF field"):
     val result = Transformer.validated("""
@@ -50,7 +50,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                          |1,2,3
                                          |""".stripMargin)
 
-    assertFailure(result, ExceptionMessages.noUdf)
+    assertFailure(result, NoUdf)
 
   property("Validate - success - decimal credit field"):
     forAll(Gen.posNum[BigDecimal]) { amount =>
@@ -69,7 +69,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                             |$amount,2,3
                                             |""".stripMargin)
 
-      assertFailure(result, ExceptionMessages.invalidCredit)
+      assertFailure(result, InvalidCredit)
     }
 
   property("Validate - success - decimal debit field"):
@@ -89,7 +89,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                             |1,$amount,3
                                             |""".stripMargin)
 
-      assertFailure(result, ExceptionMessages.invalidDebit)
+      assertFailure(result, InvalidDebit)
     }
 
   property("Validate - success - integer UDF field"):
@@ -109,7 +109,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
                                             |1,2,$vaultId
                                             |""".stripMargin)
 
-      assertFailure(result, ExceptionMessages.invalidUdf)
+      assertFailure(result, InvalidUdf)
     }
 
   def assertFailure(either: Either[InvalidContentException, (Int, BigDecimal)], msg: String): Unit =

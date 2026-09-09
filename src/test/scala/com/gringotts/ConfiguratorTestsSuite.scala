@@ -1,8 +1,8 @@
 package com.gringotts
 
 import cats.effect.IO
-import com.gringotts.common.Config.ExceptionMessages
-import com.gringotts.common.Config.Keys
+import com.gringotts.common.Configuration.*
+import com.gringotts.common.exceptions.ConfigurationException.*
 import com.gringotts.config.Configurator
 import munit.CatsEffectSuite
 import munit.ScalaCheckSuite
@@ -34,10 +34,10 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
     temporaryFilesPaths += output
 
     Map(
-      Keys.inputFolder -> input.toString,
-      Keys.outputFolder -> output.toString,
-      Keys.workOrderAddTemplate -> "placeholder 1",
-      Keys.workOrderSubtractTemplate -> "placeholder 2",
+      Keys.InputFolder -> input.toString,
+      Keys.OutputFolder -> output.toString,
+      Keys.WorkOrderAddTemplate -> "placeholder 1",
+      Keys.WorkOrderSubtractTemplate -> "placeholder 2",
     )
 
   test("Parse - success"):
@@ -75,7 +75,7 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
       .map {
         case Left(error) =>
           println("hello? " + error.getMessage)
-          assertEquals(ExceptionMessages.inputFolderDoesntExist, error.getMessage)
+          assertEquals(InputFolderDoesntExist, error.getMessage)
         case Right(result) =>
           println("test")
           fail("Unexpected success")
@@ -86,25 +86,25 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
       .validate(Map.empty)
       .attempt
       .map {
-        case Left(error)   => assertEquals(ExceptionMessages.missingKeys, error.getMessage)
+        case Left(error)   => assertEquals(MissingKeys, error.getMessage)
         case Right(result) => fail("Unexpected success")
       }
 
   test("Validate - failure - input folder doesn't exist"):
     Configurator
-      .validate(fullConfigMap + (Keys.inputFolder -> "fhaiufspfada"))
+      .validate(fullConfigMap + (Keys.InputFolder -> "fhaiufspfada"))
       .attempt
       .map {
-        case Left(error)   => assertEquals(ExceptionMessages.inputFolderDoesntExist, error.getMessage)
+        case Left(error)   => assertEquals(InputFolderDoesntExist, error.getMessage)
         case Right(result) => fail("Unexpected success")
       }
 
   test("Validate - failure - output folder doesn't exist"):
     Configurator
-      .validate(fullConfigMap + (Keys.outputFolder -> "gjdkghaldhghg"))
+      .validate(fullConfigMap + (Keys.OutputFolder -> "gjdkghaldhghg"))
       .attempt
       .map {
-        case Left(error)   => assertEquals(ExceptionMessages.outputFolderDoesntExist, error.getMessage)
+        case Left(error)   => assertEquals(OutputFolderDoesntExist, error.getMessage)
         case Right(result) => fail("Unexpected success")
       }
 
@@ -120,10 +120,10 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
     forAll(validConfigGen) { case (inputFolder, outputFolder, addTemplate, subtractTemplate) =>
       val config = Configurator.createConfiguration(
         Map(
-          Keys.inputFolder -> inputFolder,
-          Keys.outputFolder -> outputFolder,
-          Keys.workOrderAddTemplate -> addTemplate,
-          Keys.workOrderSubtractTemplate -> subtractTemplate,
+          Keys.InputFolder -> inputFolder,
+          Keys.OutputFolder -> outputFolder,
+          Keys.WorkOrderAddTemplate -> addTemplate,
+          Keys.WorkOrderSubtractTemplate -> subtractTemplate,
         ),
       )
 
