@@ -2,6 +2,7 @@ package com.gringotts
 
 import cats.effect.IO
 import com.gringotts.extract.Extractor
+import com.gringotts.testkit.TempFilesCleanup
 import munit.CatsEffectSuite
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
@@ -10,7 +11,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import scala.collection.mutable.ArrayBuffer
 
-class ExtractorTestsSuite extends CatsEffectSuite:
+class ExtractorTestsSuite extends CatsEffectSuite, TempFilesCleanup:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
   private val temporaryFiles: ArrayBuffer[Path] = ArrayBuffer[Path]()
 
@@ -35,8 +36,6 @@ class ExtractorTestsSuite extends CatsEffectSuite:
       }
 
   override def afterAll(): Unit =
-    temporaryFiles.foreach: path =>
-      try Files.deleteIfExists(path)
-      catch case _: Exception => ()
+    temporaryFiles.foreach(deleteSilently)
 
     super.afterAll()

@@ -16,17 +16,14 @@ import ConfigurationException.*
 object Configurator:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
 
-  def read: IO[Configuration] =
-    sys.env.get(FileLocationEnvVar) match
-      case None                 => IO.raiseError(ConfigurationException(MissingEnvVar))
-      case Some(configFilePath) =>
-        for
-          _ <- logger.info(s"Loading configuration file: path=$configFilePath")
-          config <- parse(configFilePath)
-          _ <- logger.info("Configuration file loaded successfully")
-          validatedConfig <- validate(config)
-          _ <- logger.info("Configuration file validated successfully")
-        yield createConfiguration(validatedConfig)
+  def read(configFilePath: String): IO[Configuration] =
+    for
+      _ <- logger.info(s"Loading configuration file: path=$configFilePath")
+      config <- parse(configFilePath)
+      _ <- logger.info("Configuration file loaded successfully")
+      validatedConfig <- validate(config)
+      _ <- logger.info("Configuration file validated successfully")
+    yield createConfiguration(validatedConfig)
 
   def parse(configFilePath: String): IO[Map[String, String]] =
     IO.blocking(

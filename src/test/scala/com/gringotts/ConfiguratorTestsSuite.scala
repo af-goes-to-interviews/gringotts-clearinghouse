@@ -4,6 +4,7 @@ import cats.effect.IO
 import com.gringotts.common.Configuration.*
 import com.gringotts.common.exceptions.ConfigurationException.*
 import com.gringotts.config.Configurator
+import com.gringotts.testkit.TempFilesCleanup
 import munit.CatsEffectSuite
 import munit.ScalaCheckSuite
 import org.scalacheck.Gen
@@ -16,7 +17,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import scala.collection.mutable.ArrayBuffer
 
-class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
+class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFilesCleanup:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
   private val temporaryFilesPaths = ArrayBuffer.empty[Path]
 
@@ -40,6 +41,18 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
       Keys.WorkOrderSubtractTemplate -> "placeholder 2",
     )
 
+  test("Read - success"):
+    Configurator
+      .read(createTempFile("""INPUT_FOLDER=/
+                             |OUTPUT_FOLDER=/
+                             |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
+                             |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin).toString)
+      .map: result =>
+        assert(result.inputFolder.nonEmpty)
+        assert(result.outputFolder.nonEmpty)
+        assert(result.workOrderAddTemplate.nonEmpty)
+        assert(result.workOrderSubtractTemplate.nonEmpty)
+
   test("Parse - success"):
     val configFilePath = createTempFile("""thing=hello
                                           |
@@ -52,14 +65,10 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
 
     Configurator
       .parse(configFilePath.toString)
-      .attempt
-      .map {
-        case Left(error)   => fail("Unexpected failure", error)
-        case Right(result) =>
-          assert(result.keySet.size == 2)
-          assert(result.get("thing").contains("hello"))
-          assert(result.get("anotherThing").contains("anotherHello"))
-      }
+      .map: result =>
+        assert(result.keySet.size == 2)
+        assert(result.get("thing").contains("hello"))
+        assert(result.get("anotherThing").contains("anotherHello"))
 
   test("Validate - success"):
     Configurator
@@ -134,8 +143,6 @@ class ConfiguratorTestsSuite extends CatsEffectSuite with ScalaCheckSuite:
     }
 
   override def afterAll(): Unit =
-    temporaryFilesPaths.foreach: path =>
-      try Files.deleteIfExists(path)
-      catch case _: Exception => ()
+    temporaryFilesPaths.foreach(deleteSilently)
 
     super.afterAll()

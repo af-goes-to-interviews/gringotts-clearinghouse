@@ -38,14 +38,10 @@ class TransformerTestsSuite extends CatsEffectSuite:
     )
     Transformer
       .transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}"))
-      .attempt
-      .map {
-        case Left(error)   => fail("Unexpected failure", error)
-        case Right(result) =>
-          assert(result.outputFiles.size == 1)
-          assert(result.outputFiles.head.content == "Add 5")
-          assert(result.summaryFile.content.contains("1 vault"))
-      }
+      .map: result =>
+        assert(result.outputFiles.size == 1)
+        assert(result.outputFiles.head.content == "Add 5")
+        assert(result.summaryFile.content.contains("1 vault"))
 
   test("Transform - success - no output files"):
     val input = Map(
@@ -57,10 +53,6 @@ class TransformerTestsSuite extends CatsEffectSuite:
 
     Transformer
       .transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}"))
-      .attempt
-      .map {
-        case Left(error)   => fail("Unexpected failure", error)
-        case Right(result) =>
-          assert(result.summaryFile.content.contains("0 vault"))
-          assert(result.outputFiles.isEmpty)
-      }
+      .map: result =>
+        assert(result.summaryFile.content.contains("0 vault"))
+        assert(result.outputFiles.isEmpty)

@@ -15,7 +15,8 @@ object GringottsClearinghouse extends IOApp:
 
   override def run(args: List[String]): IO[ExitCode] =
     val ioActions = for
-      config <- Configurator.read
+      configFilePath <- IO.fromEither(parseArgs(args))
+      config <- Configurator.read(configFilePath)
       ingested <- Extractor.extract(config.inputFolder)
       transformed <- Transformer.transform(ingested, config)
       _ <- Loader.load(transformed, config)
@@ -28,3 +29,8 @@ object GringottsClearinghouse extends IOApp:
         ) *> IO.pure(ExitCode.Error)
       case Right(_) => logger.info("Pipeline completed successfully") *> IO.pure(ExitCode.Success)
     }
+
+  private def parseArgs(args: List[String]): Either[Throwable, String] =
+    args match
+      case "--config" :: path :: Nil => Right(path)
+      case _                         => Left(new IllegalArgumentException("Proper usage: --config <path>"))
