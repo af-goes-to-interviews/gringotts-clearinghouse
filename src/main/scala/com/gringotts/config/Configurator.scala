@@ -15,20 +15,21 @@ import ConfigurationException.*
 
 object Configurator:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+  private val ConfFileName = "gringotts-clearinghouse.conf"
 
-  def read(configFilePath: String): IO[Configuration] =
+  def read(homeDirPath: String): IO[Configuration] =
     for
-      _ <- logger.info(s"Loading configuration file: path=$configFilePath")
-      config <- parse(configFilePath)
+      _ <- logger.info(s"Loading configuration file $ConfFileName from directory $homeDirPath")
+      config <- parse(homeDirPath)
       _ <- logger.info("Configuration file loaded successfully")
       validatedConfig <- validate(config)
       _ <- logger.info("Configuration file validated successfully")
     yield createConfiguration(validatedConfig)
 
-  def parse(configFilePath: String): IO[Map[String, String]] =
+  def parse(homeDirPath: String): IO[Map[String, String]] =
     IO.blocking(
       Files
-        .readAllLines(Paths.get(configFilePath))
+        .readAllLines(Paths.get(homeDirPath).resolve(ConfFileName))
         .asScala
         .toList
         .filterNot(_.isBlank)

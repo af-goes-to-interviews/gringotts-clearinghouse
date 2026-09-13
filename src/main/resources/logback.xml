@@ -5,8 +5,8 @@
         </encoder>
     </appender>
 
-    <property name="LOG_FILE" value="${user.home}/.logs/gringotts_ch/GringottsClearinghouse"/>
-    <property name="LOG_DIR" value="${user.home}/.logs/gringotts_ch"/>
+    <property name="LOG_FILE" value="${gringotts-clearinghouse.homeDir}/.logs/GringottsClearinghouse"/>
+    <property name="LOG_DIR" value="${gringotts-clearinghouse.homeDir}/.logs"/>
 
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_FILE}.log</file>

@@ -6,45 +6,50 @@ import munit.CatsEffectSuite
 
 import java.nio.file.Files
 import java.nio.file.Path
-import scala.collection.mutable.ArrayBuffer
+import scala.compiletime.uninitialized
+import scala.util.Using
 
-class GringottsClearinghouseTestsSuite extends CatsEffectSuite, TempFilesCleanup:
-  private val temporaryFilesPaths = ArrayBuffer.empty[Path]
+class GringottsClearinghouseTestsSuite extends CatsEffectSuite, TempFilesCleanup, TempConfCreate:
+  private var homeDir: Path = uninitialized
 
-  private def createTempFile(content: String): Path =
-    val tempFile = Files.createTempFile("gringotts_clearinghouse_test_", ".txt")
-    Files.write(tempFile, content.getBytes)
-    temporaryFilesPaths += tempFile
+  override def beforeAll(): Unit =
+    homeDir = Files.createTempDirectory("gringotts_clearinghouse")
 
-    tempFile
+    super.beforeAll()
 
-  test("No config CLI flag"):
+  test("No homeDir sys property flag"):
+    System.clearProperty(GringottsClearinghouse.HomeDir)
+
     GringottsClearinghouse
       .run(List.empty[String])
       .map: exitCode =>
         assertEquals(exitCode, ExitCode.Error)
 
-  test("Incomplete config CLI flag"):
-    GringottsClearinghouse
-      .run(List("--config"))
-      .map: exitCode =>
-        assertEquals(exitCode, ExitCode.Error)
-
   test("Success - minimalist"):
+    System.setProperty(GringottsClearinghouse.HomeDir, homeDir.toString)
+
+    writeConfFile(
+      homeDir,
+      """INPUT_FOLDER=/tmp
+        |OUTPUT_FOLDER=/tmp
+        |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
+        |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin,
+    )
+
     GringottsClearinghouse
       .run(
         List(
-          "--config",
-          createTempFile("""INPUT_FOLDER=/tmp
-                           |OUTPUT_FOLDER=/tmp
-                           |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
-                           |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin).toString,
+          "--homeDir",
+          homeDir.toString,
         ),
       )
       .map: exitCode =>
         assertEquals(exitCode, ExitCode.Success)
 
   override def afterAll(): Unit =
-    temporaryFilesPaths.foreach(deleteSilently)
+    Using.resource(Files.list(homeDir)): paths =>
+      paths.forEach(deleteSilently)
+
+    deleteSilently(homeDir)
 
     super.afterAll()

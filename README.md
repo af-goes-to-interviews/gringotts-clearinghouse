@@ -90,7 +90,7 @@ WORK_ORDER_ADD_GOLD_TEMPLATE=Hello, add {{amount}} to vault {{vaultId}}
 WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultId}}
 ```
 A sample configuration file is included in the project, named
-```sample.conf```
+```gringotts-clearinghouse.conf.example```
 
 ### Running the Pipeline
 1. Modify ```scripts/setup.sh```if needed, to change the value of the $GRINGOTTS_CH_CONFIG_PATH environment variable. By default, it points towards $HOME/.gringotts_clearinghouse/app.conf. This means that the pipeline will expect the configuration file to be in the .gringotts_clearinghouse folder in your user home.

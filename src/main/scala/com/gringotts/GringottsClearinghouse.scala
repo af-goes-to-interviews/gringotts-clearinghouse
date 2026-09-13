@@ -12,11 +12,12 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 object GringottsClearinghouse extends IOApp:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+  val HomeDir: String = "gringotts-clearinghouse.homeDir"
 
   override def run(args: List[String]): IO[ExitCode] =
     val ioActions = for
-      configFilePath <- IO.fromEither(parseArgs(args))
-      config <- Configurator.read(configFilePath)
+      homeDirPath <- IO.fromEither(parseSystemProperties())
+      config <- Configurator.read(homeDirPath)
       ingested <- Extractor.extract(config.inputFolder)
       transformed <- Transformer.transform(ingested, config)
       _ <- Loader.load(transformed, config)
@@ -30,7 +31,7 @@ object GringottsClearinghouse extends IOApp:
       case Right(_) => logger.info("Pipeline completed successfully") *> IO.pure(ExitCode.Success)
     }
 
-  private def parseArgs(args: List[String]): Either[Throwable, String] =
-    args match
-      case "--config" :: path :: Nil => Right(path)
-      case _                         => Left(new IllegalArgumentException("Proper usage: --config <path>"))
+  private def parseSystemProperties(): Either[Throwable, String] =
+    Option(System.getProperty(HomeDir)) match
+      case Some(path) => Right(path)
+      case _          => Left(new IllegalArgumentException(s"Missing system property $HomeDir"))

@@ -16,17 +16,19 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 import java.nio.file.Files
 import java.nio.file.Path
 import scala.collection.mutable.ArrayBuffer
+import scala.compiletime.uninitialized
+import scala.util.Using
 
-class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFilesCleanup:
+class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFilesCleanup, TempConfCreate:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+
   private val temporaryFilesPaths = ArrayBuffer.empty[Path]
+  private var homeDir: Path = uninitialized
 
-  private def createTempFile(content: String): Path =
-    val tempFile = Files.createTempFile("gringotts_clearinghouse_test_", ".txt")
-    Files.write(tempFile, content.getBytes)
-    temporaryFilesPaths += tempFile
+  override def beforeAll(): Unit =
+    homeDir = Files.createTempDirectory("gringotts_clearinghouse")
 
-    tempFile
+    super.beforeAll()
 
   private def fullConfigMap =
     val input = Files.createTempDirectory("gringotts_clearinghouse_input")
@@ -42,11 +44,16 @@ class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFiles
     )
 
   test("Read - success"):
+    writeConfFile(
+      homeDir,
+      """INPUT_FOLDER=/
+        |OUTPUT_FOLDER=/
+        |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
+        |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin,
+    )
+
     Configurator
-      .read(createTempFile("""INPUT_FOLDER=/
-                             |OUTPUT_FOLDER=/
-                             |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
-                             |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin).toString)
+      .read(homeDir.toString)
       .map: result =>
         assert(result.inputFolder.nonEmpty)
         assert(result.outputFolder.nonEmpty)
@@ -54,17 +61,20 @@ class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFiles
         assert(result.workOrderSubtractTemplate.nonEmpty)
 
   test("Parse - success"):
-    val configFilePath = createTempFile("""thing=hello
-                                          |
-                                          |=nope
-                                          |not-this-one    =
-                                          |# some comment
-                                          |  ### another comment
-                                          | anotherThing =   anotherHello
-                                          |""".stripMargin)
+    writeConfFile(
+      homeDir,
+      """thing=hello
+        |
+        |=nope
+        |not-this-one    =
+        |# some comment
+        |  ### another comment
+        | anotherThing =   anotherHello
+        |""".stripMargin,
+    )
 
     Configurator
-      .parse(configFilePath.toString)
+      .parse(homeDir.toString)
       .map: result =>
         assert(result.keySet.size == 2)
         assert(result.get("thing").contains("hello"))
@@ -83,10 +93,8 @@ class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFiles
       .attempt
       .map {
         case Left(error) =>
-          println("hello? " + error.getMessage)
           assertEquals(InputFolderDoesntExist, error.getMessage)
         case Right(result) =>
-          println("test")
           fail("Unexpected success")
       }
 
@@ -143,6 +151,10 @@ class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFiles
     }
 
   override def afterAll(): Unit =
+    Using.resource(Files.list(homeDir)): paths =>
+      paths.forEach(deleteSilently)
+
+    deleteSilently(homeDir)
     temporaryFilesPaths.foreach(deleteSilently)
 
     super.afterAll()
