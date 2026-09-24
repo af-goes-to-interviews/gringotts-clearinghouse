@@ -7,5 +7,5 @@ class ConfigurationException(message: String) extends RuntimeException(message)
 object ConfigurationException:
   val MissingEnvVar = s"Environment variable $Configuration.FileLocationEnvVar is not set!"
   val MissingKeys = s"Mandatory keys are missing from $Configuration.FileLocationEnvVar!"
-  val InputFolderDoesntExist = s"$Configuration.Keys.InputFolder doesn't point to a valid folder!"
-  val OutputFolderDoesntExist = s"$Configuration.Keys.OutputFolder doesn't point to a valid folder!"
+  val InputDirectoryDoesntExist = s"${Configuration.Keys.InputDir} doesn't point to a valid folder!"
+  val OutputDirectoryDoesntExist = s"${Configuration.Keys.OutputDir} doesn't point to a valid folder!"

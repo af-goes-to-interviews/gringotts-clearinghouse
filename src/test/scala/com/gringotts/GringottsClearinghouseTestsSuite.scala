@@ -1,55 +1,45 @@
 package com.gringotts
 
 import cats.effect.ExitCode
-import com.gringotts.testkit.TempFilesCleanup
-import munit.CatsEffectSuite
+import com.gringotts.testkit.TempFilesTestsSuiteBase
 
 import java.nio.file.Files
-import java.nio.file.Path
-import scala.compiletime.uninitialized
-import scala.util.Using
+import java.nio.file.Paths
+import scala.jdk.CollectionConverters.ListHasAsScala
 
-class GringottsClearinghouseTestsSuite extends CatsEffectSuite, TempFilesCleanup, TempConfCreate:
-  private var homeDir: Path = uninitialized
-
-  override def beforeAll(): Unit =
-    homeDir = Files.createTempDirectory("gringotts_clearinghouse")
-
-    super.beforeAll()
-
-  test("No homeDir sys property flag"):
-    System.clearProperty(GringottsClearinghouse.HomeDir)
+class GringottsClearinghouseTestsSuite extends TempFilesTestsSuiteBase:
+  test("Full run - no homeDir sys property flag - error exit code"):
+    System.clearProperty("gringotts-clearinghouse.homeDir")
 
     GringottsClearinghouse
       .run(List.empty[String])
       .map: exitCode =>
         assertEquals(exitCode, ExitCode.Error)
 
-  test("Success - minimalist"):
-    System.setProperty(GringottsClearinghouse.HomeDir, homeDir.toString)
-
-    writeConfFile(
-      homeDir,
-      """INPUT_FOLDER=/tmp
-        |OUTPUT_FOLDER=/tmp
-        |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
-        |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin,
+  test(
+    "Full run - homeDir sys property flag + valid config - output files ok + success exit code + success run marker",
+  ):
+    Files.write(
+      homeDir.resolve(Paths.get("input", "f1.in")),
+      """Credit,Debit,UDF
+        |0,1,10""".stripMargin.getBytes,
+    )
+    Files.write(
+      homeDir.resolve(Paths.get("input", "f2.in")),
+      """Credit,Debit,UDF
+        |20,5,33""".stripMargin.getBytes,
     )
 
     GringottsClearinghouse
-      .run(
-        List(
-          "--homeDir",
-          homeDir.toString,
-        ),
-      )
+      .run(List.empty[String])
       .map: exitCode =>
+        val outputFiles = Files
+          .list(homeDir.resolve("output"))
+          .toList
+          .asScala
+          .map(_.getFileName.toString)
         assertEquals(exitCode, ExitCode.Success)
-
-  override def afterAll(): Unit =
-    Using.resource(Files.list(homeDir)): paths =>
-      paths.forEach(deleteSilently)
-
-    deleteSilently(homeDir)
-
-    super.afterAll()
+        assertEquals(outputFiles.size, 4)
+        assert(outputFiles.exists(_.matches("run.*\\.success")))
+        assertEquals(outputFiles.count(_.endsWith(".summary")), 1)
+        assertEquals(outputFiles.count(_.endsWith(".work_order")), 2)

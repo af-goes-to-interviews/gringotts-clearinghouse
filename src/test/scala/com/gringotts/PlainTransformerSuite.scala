@@ -8,109 +8,92 @@ import munit.ScalaCheckSuite
 import org.scalacheck.Gen
 import org.scalacheck.Prop.forAll
 
+import java.nio.file.Paths
+
 class PlainTransformerSuite extends ScalaCheckSuite:
+  test(s"Validate - empty input file - $Not2rows validation error"):
+    val result = Transformer.validated(List.empty)
+
+    assertFailure(result, Not2rows)
+
+  test(s"Validate - invalid number of fields - $HeaderAndContentFields validation error"):
+    val result = Transformer.validated(List("a,b,c", "1"))
+
+    assertFailure(result, HeaderAndContentFields)
+
+  test(s"Validate - no credit field - $NoCredit validation error"):
+    val result = Transformer.validated(List("a,Debit,UDF", "1,2,3"))
+
+    assertFailure(result, NoCredit)
+
+  test(s"Validate - no debit field - $NoDebit validation error"):
+    val result = Transformer.validated(List("Credit,b,UDF", "1,2,3"))
+
+    assertFailure(result, NoDebit)
+
+  test(s"Validate - no UDF field - $NoUdf validation error"):
+    val result = Transformer.validated(List("Credit,Debit,c", "1,2,3"))
+
+    assertFailure(result, NoUdf)
+
   private val nonEmptyAlphaNumGen: Gen[String] =
     for
       letter <- Gen.alphaChar
       rest <- Gen.alphaNumStr
     yield s"$letter$rest"
 
-  test("Validate - failure - empty content"):
-    val result = Transformer.validated("")
-
-    assertFailure(result, Not2rows)
-
-  test("Validate - failure - different number of fields"):
-    val result = Transformer.validated("""
-                                         |a,b,c
-                                         |1
-                                         |""".stripMargin)
-
-    assertFailure(result, HeaderAndContentFields)
-
-  test("Validate - failure - no credit field"):
-    val result = Transformer.validated("""
-                                         |a,Debit,UDF
-                                         |1,2,3
-                                         |""".stripMargin)
-
-    assertFailure(result, NoCredit)
-
-  test("Validate - failure - no debit field"):
-    val result = Transformer.validated("""
-                                         |Credit,b,UDF
-                                         |1,2,3
-                                         |""".stripMargin)
-
-    assertFailure(result, NoDebit)
-
-  test("Validate - failure - no UDF field"):
-    val result = Transformer.validated("""
-                                         |Credit,Debit,c
-                                         |1,2,3
-                                         |""".stripMargin)
-
-    assertFailure(result, NoUdf)
-
-  property("Validate - success - decimal credit field"):
-    forAll(Gen.posNum[BigDecimal]) { amount =>
-      val result = Transformer.validated(s"""
-                                            |Credit,Debit,UDF
-                                            |$amount,2,3
-                                            |""".stripMargin)
+  property("Validate - arbitrary decimal credit field - produces output"):
+    forAll(Gen.posNum[BigDecimal]): amount =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
 
       assert(result.isRight)
-    }
 
-  property("Validate - failure - alphanumeric credit field"):
-    forAll(nonEmptyAlphaNumGen) { amount =>
-      val result = Transformer.validated(s"""
-                                            |Credit,Debit,UDF
-                                            |$amount,2,3
-                                            |""".stripMargin)
+  property(s"Validate - arbitrary alphanumeric credit field - $InvalidCredit validation error"):
+    forAll(nonEmptyAlphaNumGen): amount =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
 
       assertFailure(result, InvalidCredit)
-    }
 
-  property("Validate - success - decimal debit field"):
-    forAll(Gen.posNum[BigDecimal]) { amount =>
-      val result = Transformer.validated(s"""
-                                            |Credit,Debit,UDF
-                                            |1,$amount,3
-                                            |""".stripMargin)
+  property("Validate - arbitrary decimal debit field - produces output"):
+    forAll(Gen.posNum[BigDecimal]): amount =>
+      val result = Transformer.validated(List(s"Credit,Debit,UDF", s"1,$amount,3"))
 
       assert(result.isRight)
-    }
 
-  property("Validate - failure - alphanumeric debit field"):
-    forAll(nonEmptyAlphaNumGen) { amount =>
-      val result = Transformer.validated(s"""
-                                            |Credit,Debit,UDF
-                                            |1,$amount,3
-                                            |""".stripMargin)
+  property(s"Validate - arbitrary alphanumeric debit field - $InvalidDebit validation error"):
+    forAll(nonEmptyAlphaNumGen): amount =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"1,$amount,3"))
 
       assertFailure(result, InvalidDebit)
-    }
 
-  property("Validate - success - integer UDF field"):
-    forAll(Gen.posNum[Int]) { vaultId =>
-      val result = Transformer.validated(s"""
-                                            |Credit,Debit,UDF
-                                            |1,2,$vaultId
-                                            |""".stripMargin)
+  property("Validate - arbitrary integer UDF field - produces output"):
+    forAll(Gen.posNum[Int]): vaultId =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"1,2,$vaultId"))
 
       assert(result.isRight)
-    }
 
-  property("Validate - failure - alphanumeric UDF field"):
-    forAll(nonEmptyAlphaNumGen) { vaultId =>
-      val result = Transformer.validated(s"""
-                                            |Credit,Debit,UDF
-                                            |1,2,$vaultId
-                                            |""".stripMargin)
+  property(s"Validate - arbitrary alphanumeric UDF field - $InvalidUdf validation error"):
+    forAll(nonEmptyAlphaNumGen): vaultId =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"1,2,$vaultId"))
 
       assertFailure(result, InvalidUdf)
-    }
+
+  test("Aggregate - valid transactions - produces output"):
+    val dummyPath = Paths.get("/tmp")
+
+    val result = Transformer.aggregated(
+      List(
+        (dummyPath, (1, BigDecimal(5))),
+        (dummyPath, (1, BigDecimal(-5))),
+        (dummyPath, (10, BigDecimal(-5))),
+        (dummyPath, (20, BigDecimal(5))),
+      ),
+    )
+
+    assertEquals(result.size, 2)
+    assert(result.keySet == Set(10, 20))
+    assertEquals(result(10), BigDecimal(-5))
+    assertEquals(result(20), BigDecimal(5))
 
   def assertFailure(either: Either[InvalidContentException, (Int, BigDecimal)], msg: String): Unit =
     either match

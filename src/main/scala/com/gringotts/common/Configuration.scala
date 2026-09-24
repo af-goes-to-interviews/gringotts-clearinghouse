@@ -1,8 +1,11 @@
 package com.gringotts.common
 
+import java.nio.file.Path
+
 case class Configuration(
-    inputFolder: String,
-    outputFolder: String,
+    homeDir: Path,
+    inputDir: Path,
+    outputDir: Path,
     workOrderAddTemplate: String,
     workOrderSubtractTemplate: String,
 )
@@ -12,7 +15,7 @@ object Configuration:
   val CountKeys = 4
 
   object Keys:
-    val InputFolder = "INPUT_FOLDER"
-    val OutputFolder = "OUTPUT_FOLDER"
+    val InputDir = "INPUT_DIR"
+    val OutputDir = "OUTPUT_DIR"
     val WorkOrderAddTemplate = "WORK_ORDER_ADD_GOLD_TEMPLATE"
     val WorkOrderSubtractTemplate = "WORK_ORDER_SUBTRACT_GOLD_TEMPLATE"

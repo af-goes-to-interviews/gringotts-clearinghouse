@@ -1,58 +1,89 @@
 package com.gringotts
 
-import cats.effect.IO
 import com.gringotts.common.Configuration
+import com.gringotts.common.ExtractedInputFile
+import com.gringotts.common.State
+import com.gringotts.common.exceptions.ExtractionException
+import com.gringotts.testkit.TempFilesTestsSuiteBase
 import com.gringotts.transform.Transformer
-import munit.CatsEffectSuite
-import org.typelevel.log4cats.SelfAwareStructuredLogger
-import org.typelevel.log4cats.slf4j.Slf4jLogger
 
+import java.nio.file.Files
 import java.nio.file.Paths
+import java.time.Instant
 
-class TransformerTestsSuite extends CatsEffectSuite:
-  given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+class TransformerTestsSuite extends TempFilesTestsSuiteBase:
+  private val config: Configuration =
+    Configuration(Paths.get("/tmp"), Paths.get("/tmp"), Paths.get("/tmp"), "Add {{amount}}", "Take {{amount}}")
+  private val state: State = State(123, Instant.ofEpochMilli(1), Paths.get("/"), Paths.get("/"))
 
-  test("Aggregate - success"):
-    val dummyPath = Paths.get("/tmp")
-
-    val result = Transformer.aggregated(
-      List(
-        (dummyPath, (1, BigDecimal(5))),
-        (dummyPath, (1, BigDecimal(-5))),
-        (dummyPath, (10, BigDecimal(-5))),
-        (dummyPath, (20, BigDecimal(5))),
-      ),
-    )
-
-    assert(result.size == 2)
-    assert(result.keySet == Set(10, 20))
-    assert(result(10) == -5)
-    assert(result(20) == 5)
-
-  test("Transform - success - 1 output file"):
-    val input = Map(
-      Paths.get("/tmp") -> Right("""
-                                   |Credit,Debit,UDF
-                                   |10,5,123
-                                   |""".stripMargin),
-    )
+  test("Transform - no input - produces only summary"):
     Transformer
-      .transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}"))
+      .transform(state, config, List.empty)
       .map: result =>
-        assert(result.outputFiles.size == 1)
-        assert(result.outputFiles.head.content == "Add 5")
+        assert(result.outputFiles.isEmpty)
+        assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
+        assert(result.summaryFile.content.contains("0 vault"))
+
+  test("Transform - 1 input file - produces 1 work order + 1 summary"):
+    val trans = ExtractedInputFile(Paths.get("/tmp"), Right(List("Credit,Debit,UDF", "0,5,123")))
+
+    Transformer
+      .transform(state, config, List(trans))
+      .map: result =>
+        assertEquals(result.outputFiles.size, 1)
+        assertEquals(result.outputFiles.head.name, s"${state.formattedStartDate}_vault_123.work_order.progress")
+        assertEquals(result.outputFiles.head.content, "Take 5")
+        assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
         assert(result.summaryFile.content.contains("1 vault"))
 
-  test("Transform - success - no output files"):
-    val input = Map(
-      Paths.get("/tmp") -> Right("""
-                                   |Credit,Debit,UDF
-                                   |10,10,123
-                                   |""".stripMargin),
-    )
+  test("Transform - input file with amount 0 - produces only summary"):
+    val trans = ExtractedInputFile(Paths.get("/tmp"), Right(List("Credit,Debit,UDF", "10,10,123")))
 
     Transformer
-      .transform(input, Configuration("", "", "Add {{amount}}", "Take {{amount}}"))
+      .transform(state, config, List(trans))
       .map: result =>
+        assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
         assert(result.summaryFile.content.contains("0 vault"))
         assert(result.outputFiles.isEmpty)
+
+  private def customStateWithProgress(fns: String*): State =
+    val prgDir = Files.createDirectories(homeDir.resolve(Paths.get("state", "progress_123_1")))
+    val failedDir = Files.createDirectory(homeDir.resolve(Paths.get("state", "failed")))
+
+    fns.foreach: fn =>
+      Files.write(prgDir.resolve(fn), "something".getBytes)
+
+    State(123L, Instant.ofEpochMilli(1), homeDir.resolve("state"), failedDir)
+
+  test("Transform - 1 valid + 1 invalid input files - produces 1 work order + 1 summary"):
+    val customState = customStateWithProgress("success.in", "fail.in")
+    val successTrans =
+      ExtractedInputFile(customState.progressDir.resolve("success.in"), Right(List("Credit,Debit,UDF", "10,5,123")))
+    val failedTrans =
+      ExtractedInputFile(customState.progressDir.resolve("fail.in"), Left(ExtractionException("something")))
+
+    Transformer
+      .transform(customState, config, List(successTrans, failedTrans))
+      .map: result =>
+        assertEquals(result.outputFiles.size, 1)
+        assertEquals(result.outputFiles.head.name, s"${state.formattedStartDate}_vault_123.work_order.progress")
+        assertEquals(result.outputFiles.head.content, "Add 5")
+        assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
+        assert(result.summaryFile.content.contains("1 vault"))
+        assert(Files.exists(customState.failedDir.resolve("fail.in")))
+
+  test("Transform - 2 invalid input files - produces only summary + moves files to failed"):
+    val customState = customStateWithProgress("fail1.in", "fail2.in")
+    val failedTrans1 =
+      ExtractedInputFile(customState.progressDir.resolve("fail1.in"), Left(ExtractionException("something 1")))
+    val failedTrans2 =
+      ExtractedInputFile(customState.progressDir.resolve("fail2.in"), Right(List("Credit,Debit,UDF", "10,10")))
+
+    Transformer
+      .transform(customState, config, List(failedTrans1, failedTrans2))
+      .map: result =>
+        assert(result.outputFiles.isEmpty)
+        assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
+        assert(result.summaryFile.content.contains("0 vault"))
+        assert(Files.exists(customState.failedDir.resolve("fail1.in")))
+        assert(Files.exists(customState.failedDir.resolve("fail2.in")))

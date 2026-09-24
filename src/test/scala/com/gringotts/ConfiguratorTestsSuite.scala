@@ -1,66 +1,33 @@
 package com.gringotts
 
-import cats.effect.IO
 import com.gringotts.common.Configuration.*
 import com.gringotts.common.exceptions.ConfigurationException.*
 import com.gringotts.config.Configurator
-import com.gringotts.testkit.TempFilesCleanup
-import munit.CatsEffectSuite
+import com.gringotts.testkit.TempFilesTestsSuiteBase
 import munit.ScalaCheckSuite
 import org.scalacheck.Gen
 import org.scalacheck.Prop
 import org.scalacheck.Prop.forAll
-import org.typelevel.log4cats.SelfAwareStructuredLogger
-import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-import java.nio.file.Files
 import java.nio.file.Path
-import scala.collection.mutable.ArrayBuffer
-import scala.compiletime.uninitialized
-import scala.util.Using
 
-class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFilesCleanup, TempConfCreate:
-  given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
-
-  private val temporaryFilesPaths = ArrayBuffer.empty[Path]
-  private var homeDir: Path = uninitialized
-
-  override def beforeAll(): Unit =
-    homeDir = Files.createTempDirectory("gringotts_clearinghouse")
-
-    super.beforeAll()
-
-  private def fullConfigMap =
-    val input = Files.createTempDirectory("gringotts_clearinghouse_input")
-    val output = Files.createTempDirectory("gringotts_clearinghouse_output")
-    temporaryFilesPaths += input
-    temporaryFilesPaths += output
-
-    Map(
-      Keys.InputFolder -> input.toString,
-      Keys.OutputFolder -> output.toString,
-      Keys.WorkOrderAddTemplate -> "placeholder 1",
-      Keys.WorkOrderSubtractTemplate -> "placeholder 2",
-    )
-
-  test("Read - success"):
+class ConfiguratorTestsSuite extends TempFilesTestsSuiteBase, ScalaCheckSuite:
+  test("Configurator - valid conf file - produces configuration"):
     writeConfFile(
       homeDir,
-      """INPUT_FOLDER=/
-        |OUTPUT_FOLDER=/
+      """INPUT_DIR=/
+        |OUTPUT_DIR=/
         |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
         |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin,
     )
 
     Configurator
-      .read(homeDir.toString)
+      .read(homeDir)
       .map: result =>
-        assert(result.inputFolder.nonEmpty)
-        assert(result.outputFolder.nonEmpty)
         assert(result.workOrderAddTemplate.nonEmpty)
         assert(result.workOrderSubtractTemplate.nonEmpty)
 
-  test("Parse - success"):
+  test("Configurator - conf file with comments and gibberish - extracts valid key-value pairs"):
     writeConfFile(
       homeDir,
       """thing=hello
@@ -74,56 +41,60 @@ class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFiles
     )
 
     Configurator
-      .parse(homeDir.toString)
+      .parse(homeDir)
       .map: result =>
-        assert(result.keySet.size == 2)
+        assertEquals(result.keySet.size, 2)
         assert(result.get("thing").contains("hello"))
         assert(result.get("anotherThing").contains("anotherHello"))
 
-  test("Validate - success"):
+  private def fullConfigMap: Map[String, String] =
+    Map(
+      Keys.InputDir -> homeDir.resolve("input").toString,
+      Keys.OutputDir -> homeDir.resolve("output").toString,
+      Keys.WorkOrderAddTemplate -> "placeholder 1",
+      Keys.WorkOrderSubtractTemplate -> "placeholder 2",
+    )
+
+  test("Configurator - valid conf file - passes validation"):
     Configurator
       .validate(fullConfigMap)
       .attempt
       .map: result =>
         result.isRight
 
-  test("Validate - failure - bogus keys"):
+  test("Configurator - conf file with bogus keys - does not pass validation"):
     Configurator
       .validate(Map("k1" -> "v1", "k2" -> "v2", "k3" -> "v3", "k4" -> "v4"))
       .attempt
-      .map {
+      .map:
         case Left(error) =>
-          assertEquals(InputFolderDoesntExist, error.getMessage)
+          assertEquals(InputDirectoryDoesntExist, error.getMessage)
         case Right(result) =>
           fail("Unexpected success")
-      }
 
-  test("Validate - failure - not all keys are present"):
+  test(s"Configurator - empty conf file - $MissingKeys validation error"):
     Configurator
       .validate(Map.empty)
       .attempt
-      .map {
+      .map:
         case Left(error)   => assertEquals(MissingKeys, error.getMessage)
         case Right(result) => fail("Unexpected success")
-      }
 
-  test("Validate - failure - input folder doesn't exist"):
+  test(s"Configurator - bogus input dir value - $InputDirectoryDoesntExist validation error"):
     Configurator
-      .validate(fullConfigMap + (Keys.InputFolder -> "fhaiufspfada"))
+      .validate(fullConfigMap + (Keys.InputDir -> "fhaiufspfada"))
       .attempt
-      .map {
-        case Left(error)   => assertEquals(InputFolderDoesntExist, error.getMessage)
+      .map:
+        case Left(error)   => assertEquals(InputDirectoryDoesntExist, error.getMessage)
         case Right(result) => fail("Unexpected success")
-      }
 
-  test("Validate - failure - output folder doesn't exist"):
+  test(s"Configurator - bogus output dir value - $OutputDirectoryDoesntExist validation error"):
     Configurator
-      .validate(fullConfigMap + (Keys.OutputFolder -> "gjdkghaldhghg"))
+      .validate(fullConfigMap + (Keys.OutputDir -> "gjdkghaldhghg"))
       .attempt
-      .map {
-        case Left(error)   => assertEquals(OutputFolderDoesntExist, error.getMessage)
+      .map:
+        case Left(error)   => assertEquals(OutputDirectoryDoesntExist, error.getMessage)
         case Right(result) => fail("Unexpected success")
-      }
 
   private val validConfigGen =
     for
@@ -133,28 +104,21 @@ class ConfiguratorTestsSuite extends CatsEffectSuite, ScalaCheckSuite, TempFiles
       subtractTemplate <- Gen.alphaNumStr.suchThat(_.nonEmpty)
     yield (inputFolder, outputFolder, addTemplate, subtractTemplate)
 
-  property("Create - success"):
+  property("Configurator - arbitrary alpha numeric values - passed to the object"):
     forAll(validConfigGen) { case (inputFolder, outputFolder, addTemplate, subtractTemplate) =>
       val config = Configurator.createConfiguration(
+        homeDir,
         Map(
-          Keys.InputFolder -> inputFolder,
-          Keys.OutputFolder -> outputFolder,
+          Keys.InputDir -> inputFolder,
+          Keys.OutputDir -> outputFolder,
           Keys.WorkOrderAddTemplate -> addTemplate,
           Keys.WorkOrderSubtractTemplate -> subtractTemplate,
         ),
       )
 
-      assert(config.inputFolder == inputFolder)
-      assert(config.outputFolder == outputFolder)
+      assertEquals(config.inputDir.toString, inputFolder)
+      assertEquals(config.outputDir.toString, outputFolder)
+      assertEquals(config.homeDir, homeDir)
       assert(config.workOrderAddTemplate == addTemplate)
       assert(config.workOrderSubtractTemplate == subtractTemplate)
     }
-
-  override def afterAll(): Unit =
-    Using.resource(Files.list(homeDir)): paths =>
-      paths.forEach(deleteSilently)
-
-    deleteSilently(homeDir)
-    temporaryFilesPaths.foreach(deleteSilently)
-
-    super.afterAll()

@@ -3,44 +3,52 @@ package com.gringotts
 import cats.effect.IO
 import com.gringotts.common.Configuration
 import com.gringotts.common.SimpleFileAbstraction
+import com.gringotts.common.State
 import com.gringotts.load.Loader
-import com.gringotts.testkit.TempFilesCleanup
+import com.gringotts.testkit.TempFilesTestsSuiteBase
 import com.gringotts.transform.TransformResult
-import munit.CatsEffectSuite
-import org.typelevel.log4cats.SelfAwareStructuredLogger
-import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.nio.file.Files
-import java.nio.file.Path
+import java.time.Instant
 import scala.compiletime.uninitialized
-import scala.util.Using
 
-class LoaderTestsSuite extends CatsEffectSuite, TempFilesCleanup:
-  given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
+class LoaderTestsSuite extends TempFilesTestsSuiteBase:
+  private var state: State = uninitialized
+  private var config: Configuration = uninitialized
 
-  var outputDir: Path = uninitialized
+  override def beforeEach(context: BeforeEach): Unit =
+    super.beforeEach(context)
 
-  override def beforeAll(): Unit =
-    outputDir = Files.createTempDirectory("gringotts-clearinghouse_test-output")
+    val stateDir = Files.createDirectory(homeDir.resolve("state"))
+    val failedDir = Files.createDirectory(homeDir.resolve("failed"))
 
-  test("Load - success"):
-    val config = Configuration("", outputDir.toString, "", "")
-    val summary = SimpleFileAbstraction("summary.out", "hello")
-    val workOrders = List(SimpleFileAbstraction("1.out", "howdy"), SimpleFileAbstraction("2.out", "aloha"))
+    state = State(123, Instant.ofEpochMilli(1), stateDir, failedDir)
+    config =
+      Configuration(homeDir, homeDir.resolve("input"), homeDir.resolve("output"), "Add {{amount}}", "Take {{amount}}")
+
+    Files.createDirectory(state.progressDir)
+
+  test("Load - 2 transactions - 2 work orders + 1 summary + directories cleaned"):
+    val summary = SimpleFileAbstraction("this.summary.progress", "hello")
+    val workOrders = List(
+      SimpleFileAbstraction("1.work_order.progress", "howdy"),
+      SimpleFileAbstraction("2.work_order.progress", "aloha"),
+    )
+
+    Files.writeString(state.progressDir.resolve("f1.in"), "something")
+    Files.writeString(state.progressDir.resolve("f2.in"), "something")
+
     val transformResults = TransformResult(summary, workOrders)
 
     for
-      _ <- Loader.load(transformResults, config)
-      summaryContent <- IO.blocking(Files.readString(outputDir.resolve(summary.name)))
-      order1Content <- IO.blocking(Files.readString(outputDir.resolve(workOrders(0).name)))
-      order2Content <- IO.blocking(Files.readString(outputDir.resolve(workOrders(1).name)))
+      _ <- Loader.load(state, config, transformResults)
+      summaryContent <- IO.blocking(Files.readString(config.outputDir.resolve("this.summary")))
+      order1Content <- IO.blocking(Files.readString(config.outputDir.resolve("1.work_order")))
+      order2Content <- IO.blocking(Files.readString(config.outputDir.resolve("2.work_order")))
     yield
       assertEquals(summaryContent, "hello")
       assertEquals("howdy", order1Content)
       assertEquals("aloha", order2Content)
-
-  override def afterAll(): Unit =
-    Using.resource(Files.list(outputDir)): paths =>
-      paths.forEach(deleteSilently)
-
-    deleteSilently(outputDir)
+      assert(!Files.exists(state.progressDir))
+      assert(Files.exists(state.successDir))
+      assertEquals(Files.list(state.successDir).count(), 2L)

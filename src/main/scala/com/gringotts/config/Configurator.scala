@@ -8,6 +8,7 @@ import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import scala.jdk.CollectionConverters.*
 
@@ -17,19 +18,19 @@ object Configurator:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]
   private val ConfFileName = "gringotts-clearinghouse.conf"
 
-  def read(homeDirPath: String): IO[Configuration] =
+  def read(homeDirPath: Path): IO[Configuration] =
     for
       _ <- logger.info(s"Loading configuration file $ConfFileName from directory $homeDirPath")
       config <- parse(homeDirPath)
-      _ <- logger.info("Configuration file loaded successfully")
+      _ <- logger.info(s"Loaded configuration file $ConfFileName")
       validatedConfig <- validate(config)
-      _ <- logger.info("Configuration file validated successfully")
-    yield createConfiguration(validatedConfig)
+      _ <- logger.info(s"Validated configuration file $ConfFileName")
+    yield createConfiguration(homeDirPath, validatedConfig)
 
-  def parse(homeDirPath: String): IO[Map[String, String]] =
+  def parse(homeDirPath: Path): IO[Map[String, String]] =
     IO.blocking(
       Files
-        .readAllLines(Paths.get(homeDirPath).resolve(ConfFileName))
+        .readAllLines(homeDirPath.resolve(ConfFileName))
         .asScala
         .toList
         .filterNot(_.isBlank)
@@ -45,20 +46,21 @@ object Configurator:
   def validate(config: Map[String, String]): IO[Map[String, String]] =
     for
       _ <- IO.raiseWhen(config.size != CountKeys)(ConfigurationException(MissingKeys))
-      _ <- IO.raiseWhen(!isFolderKeyAlright(config, Keys.InputFolder))(
-        ConfigurationException(InputFolderDoesntExist),
+      _ <- IO.raiseWhen(!isFolderKeyAlright(config, Keys.InputDir))(
+        ConfigurationException(InputDirectoryDoesntExist),
       )
-      _ <- IO.raiseWhen(!isFolderKeyAlright(config, Keys.OutputFolder))(
-        ConfigurationException(OutputFolderDoesntExist),
+      _ <- IO.raiseWhen(!isFolderKeyAlright(config, Keys.OutputDir))(
+        ConfigurationException(OutputDirectoryDoesntExist),
       )
     yield config
 
-  def createConfiguration(config: Map[String, String]): Configuration =
+  def createConfiguration(homeDirPath: Path, config: Map[String, String]): Configuration =
     Configuration(
-      inputFolder = config(Keys.InputFolder),
-      outputFolder = config(Keys.OutputFolder),
+      inputDir = Paths.get(config(Keys.InputDir)),
+      outputDir = Paths.get(config(Keys.OutputDir)),
       workOrderAddTemplate = config(Keys.WorkOrderAddTemplate),
       workOrderSubtractTemplate = config(Keys.WorkOrderSubtractTemplate),
+      homeDir = homeDirPath,
     )
 
   private def isFolderKeyAlright(config: Map[String, String], key: String): Boolean =

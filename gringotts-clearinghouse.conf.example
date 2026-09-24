@@ -2,10 +2,10 @@
 # Refer to the README.md more details
 
 # Directory where the input transaction files from Muggle banks are located
-INPUT_FOLDER=/muggle_banks/
+INPUT_DIR=/muggle_banks/
 
 # Directory where the output work orders for goblins will be saved
-OUTPUT_FOLDER=/for_goblins/
+OUTPUT_DIR=/for_goblins/
 
 # Template for work orders instructing goblins to add gold to vaults
 # {{amount}} and {{vaultId}} will be replaced with actual values during processing

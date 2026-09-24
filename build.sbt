@@ -11,6 +11,7 @@ lazy val root = project
     scalaVersion := scala3Version,
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
+    Test / parallelExecution := false,
 
     libraryDependencies ++= Seq(
       "org.scalameta" %% "munit" % "1.3.6" % Test,
