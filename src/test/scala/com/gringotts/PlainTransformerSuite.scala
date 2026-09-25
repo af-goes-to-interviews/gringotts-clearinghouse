@@ -42,7 +42,7 @@ class PlainTransformerSuite extends ScalaCheckSuite:
       rest <- Gen.alphaNumStr
     yield s"$letter$rest"
 
-  property("Validate - arbitrary decimal credit field - produces output"):
+  property("Validate - arbitrary positive decimal credit field - produces output"):
     forAll(Gen.posNum[BigDecimal]): amount =>
       val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
 
@@ -54,11 +54,23 @@ class PlainTransformerSuite extends ScalaCheckSuite:
 
       assertFailure(result, InvalidCredit)
 
-  property("Validate - arbitrary decimal debit field - produces output"):
+  property(s"Validate - arbitrary negative decimal credit field - $InvalidCredit validation error"):
+    forAll(Gen.negNum[BigDecimal]): amount =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
+
+      assertFailure(result, InvalidCredit)
+
+  property("Validate - arbitrary positive decimal debit field - produces output"):
     forAll(Gen.posNum[BigDecimal]): amount =>
       val result = Transformer.validated(List(s"Credit,Debit,UDF", s"1,$amount,3"))
 
       assert(result.isRight)
+
+  property(s"Validate - arbitrary negative decimal debit field - $InvalidDebit validation error"):
+    forAll(Gen.negNum[BigDecimal]): amount =>
+      val result = Transformer.validated(List(s"Credit,Debit,UDF", s"1,$amount,3"))
+
+      assertFailure(result, InvalidDebit)
 
   property(s"Validate - arbitrary alphanumeric debit field - $InvalidDebit validation error"):
     forAll(nonEmptyAlphaNumGen): amount =>
@@ -66,11 +78,17 @@ class PlainTransformerSuite extends ScalaCheckSuite:
 
       assertFailure(result, InvalidDebit)
 
-  property("Validate - arbitrary integer UDF field - produces output"):
+  property("Validate - arbitrary positive integer UDF field - produces output"):
     forAll(Gen.posNum[Int]): vaultId =>
       val result = Transformer.validated(List("Credit,Debit,UDF", s"1,2,$vaultId"))
 
       assert(result.isRight)
+
+  property(s"Validate - arbitrary negative integer UDF field - $InvalidUdf validation error"):
+    forAll(Gen.negNum[Int]): vaultId =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"1,2,$vaultId"))
+
+      assertFailure(result, InvalidUdf)
 
   property(s"Validate - arbitrary alphanumeric UDF field - $InvalidUdf validation error"):
     forAll(nonEmptyAlphaNumGen): vaultId =>

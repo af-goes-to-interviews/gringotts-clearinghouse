@@ -68,7 +68,7 @@ object Transformer:
             case Left(exc)    =>
               logger
                 .warn(genericValidationFailure(path.toString, exc.getMessage))
-                .as(InputFilesSegregation(acc.valid, (path) :: acc.failed))
+                .as(InputFilesSegregation(acc.valid, path :: acc.failed))
         yield result
 
   def validated(input: List[String]): Either[InvalidContentException, (Int, BigDecimal)] =
@@ -97,6 +97,7 @@ object Transformer:
       minusAmount <- Either
         .catchOnly[NumberFormatException](BigDecimal(values(indexOfDebit)))
         .leftMap(_ => InvalidContentException(InvalidDebit))
+        .filterOrElse(_ >= 0, InvalidContentException(InvalidDebit))
     yield minusAmount
 
   private def validatedCreditAmount(
@@ -110,6 +111,7 @@ object Transformer:
       plusAmount <- Either
         .catchOnly[NumberFormatException](BigDecimal(values(indexOfCredit)))
         .leftMap(_ => InvalidContentException(InvalidCredit))
+        .filterOrElse(_ >= 0, InvalidContentException(InvalidCredit))
     yield plusAmount
 
   private def validatedUdf(header: Array[String], values: Array[String]): Either[InvalidContentException, Int] =
@@ -117,9 +119,9 @@ object Transformer:
 
     for
       _ <- eitherFromIndexCheck(indexOfUdf, NoUdf)
-      udf <- values(indexOfUdf).toIntOption.toRight(
-        InvalidContentException(InvalidUdf),
-      )
+      udf <- values(indexOfUdf).toIntOption
+        .toRight(InvalidContentException(InvalidUdf))
+        .filterOrElse(_ >= 0, InvalidContentException(InvalidUdf))
     yield udf
 
   private def eitherFromIndexCheck(index: Int, msg: String) =

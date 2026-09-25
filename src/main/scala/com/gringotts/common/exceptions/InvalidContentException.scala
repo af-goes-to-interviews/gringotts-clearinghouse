@@ -18,9 +18,9 @@ object InvalidContentException:
   private def invalidValue(field: String, kind: String) =
     s"The value for the '$field' field is invalid ($kind was expected)"
 
-  val InvalidDebit: String = invalidValue(Fields.Debit, "a decimal")
-  val InvalidCredit: String = invalidValue(Fields.Credit, "a decimal")
-  val InvalidUdf: String = invalidValue(Fields.udf, "an integer")
+  val InvalidDebit: String = invalidValue(Fields.Debit, "a positive decimal")
+  val InvalidCredit: String = invalidValue(Fields.Credit, "a positive decimal")
+  val InvalidUdf: String = invalidValue(Fields.udf, "a positive integer")
 
   def genericValidationFailure(path: String, msg: String) =
     s"Validation failed for file path=$path with problem=$msg"
