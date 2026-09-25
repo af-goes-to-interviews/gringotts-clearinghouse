@@ -121,7 +121,7 @@ object GringottsClearinghouse extends IOApp:
           yield RecoveryConclusion.Recovered
         else
           logger.warn(
-            s"Could not find $successDirName. Removing everything from ${config.outputDir} so usual recovery may ensue",
+            s"Could not find $successDirName. Removing everything from ${config.outputDir} so usual execution may ensue",
           ) *> clearOutput(config) *> IO.pure(RecoveryConclusion.KeepGoing)
     yield result
 
