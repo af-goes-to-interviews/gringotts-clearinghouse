@@ -1,12 +1,12 @@
-package com.gringotts
+package com.gringotts.pipeline.transform
 
-import com.gringotts.common.exceptions.InvalidContentException
-import com.gringotts.common.exceptions.InvalidContentException.*
 import com.gringotts.domain.CoinsAmount
 import com.gringotts.domain.CoinsAmount.CoinsAmount
 import com.gringotts.domain.VaultId
 import com.gringotts.domain.VaultId.VaultId
-import com.gringotts.transform.Transformer
+import com.gringotts.pipeline.transform.InvalidContentException
+import com.gringotts.pipeline.transform.InvalidContentException.*
+import com.gringotts.pipeline.transform.Transformer
 import munit.FunSuite
 import munit.ScalaCheckSuite
 import org.scalacheck.Gen

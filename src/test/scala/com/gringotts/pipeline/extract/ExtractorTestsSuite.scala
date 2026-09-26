@@ -1,8 +1,8 @@
-package com.gringotts
+package com.gringotts.pipeline.extract
 
-import com.gringotts.common.Configuration
-import com.gringotts.common.State
-import com.gringotts.extract.Extractor
+import com.gringotts.config.Configuration
+import com.gringotts.pipeline.State
+import com.gringotts.pipeline.extract.Extractor
 import com.gringotts.testkit.TempFilesTestsSuiteBase
 
 import java.nio.file.Files

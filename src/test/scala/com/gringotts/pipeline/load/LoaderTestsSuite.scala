@@ -1,12 +1,12 @@
-package com.gringotts
+package com.gringotts.pipeline.load
 
 import cats.effect.IO
-import com.gringotts.common.Configuration
-import com.gringotts.common.SimpleFileAbstraction
-import com.gringotts.common.State
-import com.gringotts.load.Loader
+import com.gringotts.config.Configuration
+import com.gringotts.domain.SimpleFileAbstraction
+import com.gringotts.pipeline.State
+import com.gringotts.pipeline.load.Loader
+import com.gringotts.pipeline.transform.TransformResult
 import com.gringotts.testkit.TempFilesTestsSuiteBase
-import com.gringotts.transform.TransformResult
 
 import java.nio.file.Files
 import java.time.Instant

@@ -1,6 +1,6 @@
-package com.gringotts.common
+package com.gringotts.domain
 
-import com.gringotts.common.exceptions.ExtractionException
+import com.gringotts.pipeline.extract.ExtractionException
 
 import java.nio.file.Path
 

@@ -1,6 +1,6 @@
-package com.gringotts.common.exceptions
+package com.gringotts.pipeline.transform
 
-import com.gringotts.transform.Transformer.Fields
+import Transformer.Fields
 
 class InvalidContentException(message: String) extends RuntimeException(message)
 

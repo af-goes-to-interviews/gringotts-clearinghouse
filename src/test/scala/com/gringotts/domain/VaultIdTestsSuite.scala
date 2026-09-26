@@ -1,4 +1,4 @@
-package com.gringotts
+package com.gringotts.domain
 
 import com.gringotts.domain.VaultId
 import munit.FunSuite

@@ -1,9 +1,6 @@
 package com.gringotts.config
 
 import cats.effect.IO
-import com.gringotts.common.Configuration
-import com.gringotts.common.Configuration.*
-import com.gringotts.common.exceptions.ConfigurationException
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
@@ -12,6 +9,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import scala.jdk.CollectionConverters.*
 
+import Configuration.*
 import ConfigurationException.*
 
 object Configurator:

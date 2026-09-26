@@ -1,6 +1,4 @@
-package com.gringotts.common.exceptions
-
-import com.gringotts.common.Configuration
+package com.gringotts.config
 
 class ConfigurationException(message: String) extends RuntimeException(message)
 

@@ -1,4 +1,4 @@
-package com.gringotts.common
+package com.gringotts.config
 
 import java.nio.file.Path
 

@@ -1,23 +1,21 @@
-package com.gringotts.transform
+package com.gringotts.pipeline.transform
 
 import cats.effect.IO
 import cats.implicits.*
-import com.gringotts.common.Configuration
-import com.gringotts.common.ExtractedInputFile
-import com.gringotts.common.SimpleFileAbstraction
-import com.gringotts.common.State
-import com.gringotts.common.exceptions.InvalidContentException
+import com.gringotts.config.Configuration
 import com.gringotts.domain.CoinsAmount
 import com.gringotts.domain.CoinsAmount.CoinsAmount
+import com.gringotts.domain.ExtractedInputFile
+import com.gringotts.domain.SimpleFileAbstraction
 import com.gringotts.domain.VaultId
 import com.gringotts.domain.VaultId.VaultId
+import com.gringotts.pipeline.State
+import com.gringotts.pipeline.transform.InvalidContentException.*
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.nio.file.Files
 import java.nio.file.Path
-
-import InvalidContentException.*
 
 object Transformer:
   given logger: SelfAwareStructuredLogger[IO] = Slf4jLogger.getLogger[IO]

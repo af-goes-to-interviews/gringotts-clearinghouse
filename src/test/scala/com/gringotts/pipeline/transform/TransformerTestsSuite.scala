@@ -1,11 +1,11 @@
-package com.gringotts
+package com.gringotts.pipeline.transform
 
-import com.gringotts.common.Configuration
-import com.gringotts.common.ExtractedInputFile
-import com.gringotts.common.State
-import com.gringotts.common.exceptions.ExtractionException
+import com.gringotts.config.Configuration
+import com.gringotts.domain.ExtractedInputFile
+import com.gringotts.pipeline.State
+import com.gringotts.pipeline.extract.ExtractionException
+import com.gringotts.pipeline.transform.Transformer
 import com.gringotts.testkit.TempFilesTestsSuiteBase
-import com.gringotts.transform.Transformer
 
 import java.nio.file.Files
 import java.nio.file.Paths

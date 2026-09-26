@@ -1,4 +1,4 @@
-package com.gringotts
+package com.gringotts.domain
 
 import com.gringotts.domain.CoinsAmount
 import munit.FunSuite

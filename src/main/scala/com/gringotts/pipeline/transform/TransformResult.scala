@@ -1,6 +1,6 @@
-package com.gringotts.transform
+package com.gringotts.pipeline.transform
 
-import com.gringotts.common.SimpleFileAbstraction
+import com.gringotts.domain.SimpleFileAbstraction
 
 case class TransformResult(
     summaryFile: SimpleFileAbstraction,

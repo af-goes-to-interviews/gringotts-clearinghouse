@@ -5,12 +5,12 @@ import cats.effect.ExitCode
 import cats.effect.IO
 import cats.effect.IOApp
 import cats.effect.kernel.Resource
-import com.gringotts.common.Configuration
-import com.gringotts.common.State
+import com.gringotts.config.Configuration
 import com.gringotts.config.Configurator
-import com.gringotts.extract.Extractor
-import com.gringotts.load.Loader
-import com.gringotts.transform.Transformer
+import com.gringotts.pipeline.State
+import com.gringotts.pipeline.extract.Extractor
+import com.gringotts.pipeline.load.Loader
+import com.gringotts.pipeline.transform.Transformer
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 

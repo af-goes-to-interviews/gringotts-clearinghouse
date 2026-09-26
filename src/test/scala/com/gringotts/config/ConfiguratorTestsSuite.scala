@@ -1,7 +1,7 @@
-package com.gringotts
+package com.gringotts.config
 
-import com.gringotts.common.Configuration.*
-import com.gringotts.common.exceptions.ConfigurationException.*
+import com.gringotts.config.Configuration.*
+import com.gringotts.config.ConfigurationException.*
 import com.gringotts.config.Configurator
 import com.gringotts.testkit.TempFilesTestsSuiteBase
 import munit.ScalaCheckSuite

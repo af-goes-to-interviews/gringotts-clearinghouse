@@ -1,4 +1,4 @@
-package com.gringotts.common
+package com.gringotts.pipeline
 
 import java.nio.file.Path
 import java.time.Instant

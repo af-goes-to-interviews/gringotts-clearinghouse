@@ -1,12 +1,11 @@
-package com.gringotts.extract
+package com.gringotts.pipeline.extract
 
 import cats.effect.IO
 import cats.effect.Resource
 import cats.syntax.all.*
-import com.gringotts.common.Configuration
-import com.gringotts.common.ExtractedInputFile
-import com.gringotts.common.State
-import com.gringotts.common.exceptions.ExtractionException
+import com.gringotts.config.Configuration
+import com.gringotts.domain.ExtractedInputFile
+import com.gringotts.pipeline.State
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 

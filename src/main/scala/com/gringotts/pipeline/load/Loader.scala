@@ -1,11 +1,11 @@
-package com.gringotts.load
+package com.gringotts.pipeline.load
 
 import cats.effect.IO
 import cats.implicits.*
-import com.gringotts.common.Configuration
-import com.gringotts.common.SimpleFileAbstraction
-import com.gringotts.common.State
-import com.gringotts.transform.TransformResult
+import com.gringotts.config.Configuration
+import com.gringotts.domain.SimpleFileAbstraction
+import com.gringotts.pipeline.State
+import com.gringotts.pipeline.transform.TransformResult
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 import java.nio.file.Files
