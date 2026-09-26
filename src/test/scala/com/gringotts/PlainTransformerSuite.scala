@@ -2,6 +2,10 @@ package com.gringotts
 
 import com.gringotts.common.exceptions.InvalidContentException
 import com.gringotts.common.exceptions.InvalidContentException.*
+import com.gringotts.domain.CoinsAmount
+import com.gringotts.domain.CoinsAmount.CoinsAmount
+import com.gringotts.domain.VaultId
+import com.gringotts.domain.VaultId.VaultId
 import com.gringotts.transform.Transformer
 import munit.FunSuite
 import munit.ScalaCheckSuite
@@ -42,8 +46,8 @@ class PlainTransformerSuite extends ScalaCheckSuite:
       rest <- Gen.alphaNumStr
     yield s"$letter$rest"
 
-  property("Validate - arbitrary positive decimal credit field - produces output"):
-    forAll(Gen.posNum[BigDecimal]): amount =>
+  property("Validate - arbitrary positive integer credit field - produces output"):
+    forAll(Gen.posNum[Int]): amount =>
       val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
 
       assert(result.isRight)
@@ -54,26 +58,38 @@ class PlainTransformerSuite extends ScalaCheckSuite:
 
       assertFailure(result, InvalidCredit)
 
-  property(s"Validate - arbitrary negative decimal credit field - $InvalidCredit validation error"):
-    forAll(Gen.negNum[BigDecimal]): amount =>
+  property(s"Validate - arbitrary negative integer credit field - $InvalidCredit validation error"):
+    forAll(Gen.negNum[Int]): amount =>
       val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
 
       assertFailure(result, InvalidCredit)
 
-  property("Validate - arbitrary positive decimal debit field - produces output"):
-    forAll(Gen.posNum[BigDecimal]): amount =>
+  property(s"Validate - arbitrary positive float credit field - $InvalidCredit validation error"):
+    forAll(Gen.posNum[Float]): amount =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"$amount,2,3"))
+
+      assertFailure(result, InvalidCredit)
+
+  property("Validate - arbitrary positive integer debit field - produces output"):
+    forAll(Gen.posNum[Int]): amount =>
       val result = Transformer.validated(List(s"Credit,Debit,UDF", s"1,$amount,3"))
 
       assert(result.isRight)
 
-  property(s"Validate - arbitrary negative decimal debit field - $InvalidDebit validation error"):
-    forAll(Gen.negNum[BigDecimal]): amount =>
+  property(s"Validate - arbitrary negative integer debit field - $InvalidDebit validation error"):
+    forAll(Gen.negNum[Int]): amount =>
       val result = Transformer.validated(List(s"Credit,Debit,UDF", s"1,$amount,3"))
 
       assertFailure(result, InvalidDebit)
 
   property(s"Validate - arbitrary alphanumeric debit field - $InvalidDebit validation error"):
     forAll(nonEmptyAlphaNumGen): amount =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"1,$amount,3"))
+
+      assertFailure(result, InvalidDebit)
+
+  property(s"Validate - arbitrary float debit field - $InvalidDebit validation error"):
+    forAll(Gen.posNum[Float]): amount =>
       val result = Transformer.validated(List("Credit,Debit,UDF", s"1,$amount,3"))
 
       assertFailure(result, InvalidDebit)
@@ -96,24 +112,31 @@ class PlainTransformerSuite extends ScalaCheckSuite:
 
       assertFailure(result, InvalidUdf)
 
+  property(s"Validate - arbitrary float UDF field - $InvalidUdf validation error"):
+    forAll(Gen.posNum[Float]): vaultId =>
+      val result = Transformer.validated(List("Credit,Debit,UDF", s"1,2,$vaultId"))
+
+      assertFailure(result, InvalidUdf)
+
   test("Aggregate - valid transactions - produces output"):
     val dummyPath = Paths.get("/tmp")
 
     val result = Transformer.aggregated(
       List(
-        (dummyPath, (1, BigDecimal(5))),
-        (dummyPath, (1, BigDecimal(-5))),
-        (dummyPath, (10, BigDecimal(-5))),
-        (dummyPath, (20, BigDecimal(5))),
+        (dummyPath, (VaultId(1), CoinsAmount(20))),
+        (dummyPath, (VaultId(1), CoinsAmount(-20))),
+        (dummyPath, (VaultId(10), CoinsAmount(150))),
+        (dummyPath, (VaultId(20), CoinsAmount(23))),
+        (dummyPath, (VaultId(20), CoinsAmount(-300))),
       ),
     )
 
     assertEquals(result.size, 2)
-    assert(result.keySet == Set(10, 20))
-    assertEquals(result(10), BigDecimal(-5))
-    assertEquals(result(20), BigDecimal(5))
+    assert(result.keySet == Set(VaultId(10), VaultId(20)))
+    assertEquals(result(VaultId(10)), CoinsAmount(150))
+    assertEquals(result(VaultId(20)), CoinsAmount(-277))
 
-  def assertFailure(either: Either[InvalidContentException, (Int, BigDecimal)], msg: String): Unit =
+  def assertFailure(either: Either[InvalidContentException, (VaultId, CoinsAmount)], msg: String): Unit =
     either match
       case Left(exc: InvalidContentException) => assertEquals(exc.getMessage, msg)
       case Right(_)                           => fail("Expected an InvalidContentException")

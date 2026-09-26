@@ -1,5 +1,8 @@
 package com.gringotts.common
 
+import com.gringotts.domain.CoinsAmount.CoinsAmount
+import com.gringotts.domain.VaultId.VaultId
+
 case class SimpleFileAbstraction(name: String, content: String)
 
 object SimpleFileAbstraction:
@@ -7,7 +10,7 @@ object SimpleFileAbstraction:
   private val KeyVaultId = "{{vaultId}}"
 
   def workOrderContent(
-      transactionDetails: (Int, BigDecimal),
+      transactionDetails: (VaultId, CoinsAmount),
       today: String,
       config: Configuration,
   ): SimpleFileAbstraction =
@@ -15,17 +18,14 @@ object SimpleFileAbstraction:
 
     SimpleFileAbstraction(
       s"${today}_vault_$vaultId.work_order.progress",
-      (if amount < 0 then config.workOrderSubtractTemplate
+      (if amount.isDebit then config.workOrderSubtractTemplate
        else config.workOrderAddTemplate)
-        .replace(KeyAmount, amount.abs.toString)
+        .replace(KeyAmount, amount.detailed)
         .replace(KeyVaultId, vaultId.toString),
     )
 
-  def summaryFile(
-      vaultIdToAmount: Map[Int, BigDecimal],
-      today: String,
-  ): SimpleFileAbstraction =
+  def summaryFile(vaults: Map[VaultId, CoinsAmount], today: String): SimpleFileAbstraction =
     SimpleFileAbstraction(
       s"$today.summary.progress",
-      s"${vaultIdToAmount.size} vault(s) to visit:\n${vaultIdToAmount.keySet.toList.sorted.reverse.mkString("\n")}",
+      s"${vaults.size} vault(s) to visit:\n${vaults.keySet.toList.sorted.reverse.mkString("\n")}",
     )

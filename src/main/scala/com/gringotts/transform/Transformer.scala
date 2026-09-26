@@ -7,6 +7,10 @@ import com.gringotts.common.ExtractedInputFile
 import com.gringotts.common.SimpleFileAbstraction
 import com.gringotts.common.State
 import com.gringotts.common.exceptions.InvalidContentException
+import com.gringotts.domain.CoinsAmount
+import com.gringotts.domain.CoinsAmount.CoinsAmount
+import com.gringotts.domain.VaultId
+import com.gringotts.domain.VaultId.VaultId
 import org.typelevel.log4cats.SelfAwareStructuredLogger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
@@ -21,10 +25,10 @@ object Transformer:
   object Fields:
     val Credit = "Credit"
     val Debit = "Debit"
-    val udf = "UDF"
+    val Udf = "UDF"
 
   private case class InputFilesSegregation(
-      valid: List[(Path, (Int, BigDecimal))],
+      valid: List[(Path, (VaultId, CoinsAmount))],
       failed: List[Path],
   )
 
@@ -33,11 +37,11 @@ object Transformer:
       segregation <- validInputContentsFrom(input)
       (inputContents, failed) = (segregation.valid, segregation.failed)
       _ <- maybeMoveToFailed(state, failed)
-      vaultIdToAmount <- IO.pure(aggregated(inputContents))
-      _ <- logger.info(s"Found ${vaultIdToAmount.size} vault(s) that need to be visited")
+      vaultToAmount <- IO.pure(aggregated(inputContents))
+      _ <- logger.info(s"Found ${vaultToAmount.size} vault(s) that need to be visited")
     yield TransformResult(
-      SimpleFileAbstraction.summaryFile(vaultIdToAmount, state.formattedStartDate),
-      vaultIdToAmount
+      SimpleFileAbstraction.summaryFile(vaultToAmount, state.formattedStartDate),
+      vaultToAmount
         .map(SimpleFileAbstraction.workOrderContent(_, state.formattedStartDate, config))
         .toList,
     )
@@ -71,7 +75,7 @@ object Transformer:
                 .as(InputFilesSegregation(acc.valid, path :: acc.failed))
         yield result
 
-  def validated(input: List[String]): Either[InvalidContentException, (Int, BigDecimal)] =
+  def validated(input: List[String]): Either[InvalidContentException, (VaultId, CoinsAmount)] =
     for
       _ <- Either.cond(input.length == 2, (), InvalidContentException(Not2rows))
       header = input.head.split(",")
@@ -81,58 +85,29 @@ object Transformer:
         (),
         InvalidContentException(HeaderAndContentFields),
       )
-      debitAmount <- validatedDebitAmount(header, values)
-      creditAmount <- validatedCreditAmount(header, values)
-      vaultId <- validatedUdf(header, values)
-    yield (vaultId, creditAmount - debitAmount)
+      validatedLong = validatedValue(header, values)(_.toLongOption.filter(_ >= 0))
+      validatedInt = validatedValue(header, values)(_.toIntOption.filter(_ >= 0))
+      debitAmount <- validatedLong(Fields.Debit, NoDebit, InvalidDebit)
+      creditAmount <- validatedLong(Fields.Credit, NoCredit, InvalidCredit)
+      vaultId <- validatedInt(Fields.Udf, NoUdf, InvalidUdf)
+    yield (VaultId(vaultId), CoinsAmount(creditAmount - debitAmount))
 
-  private def validatedDebitAmount(
+  private def validatedValue[T](
       header: Array[String],
       values: Array[String],
-  ): Either[InvalidContentException, BigDecimal] =
-    val indexOfDebit = header.indexOf(Fields.Debit)
+  )(
+      parse: String => Option[T],
+  )(field: String, notFoundMsg: String, invalidMsg: String): Either[InvalidContentException, T] =
+    header.indexOf(field) match
+      case -1 => Left(InvalidContentException(notFoundMsg))
+      case i  => parse(values(i)).toRight(InvalidContentException(invalidMsg))
 
-    for
-      _ <- eitherFromIndexCheck(indexOfDebit, NoDebit)
-      minusAmount <- Either
-        .catchOnly[NumberFormatException](BigDecimal(values(indexOfDebit)))
-        .leftMap(_ => InvalidContentException(InvalidDebit))
-        .filterOrElse(_ >= 0, InvalidContentException(InvalidDebit))
-    yield minusAmount
-
-  private def validatedCreditAmount(
-      header: Array[String],
-      values: Array[String],
-  ): Either[InvalidContentException, BigDecimal] =
-    val indexOfCredit = header.indexOf(Fields.Credit)
-
-    for
-      _ <- eitherFromIndexCheck(indexOfCredit, NoCredit)
-      plusAmount <- Either
-        .catchOnly[NumberFormatException](BigDecimal(values(indexOfCredit)))
-        .leftMap(_ => InvalidContentException(InvalidCredit))
-        .filterOrElse(_ >= 0, InvalidContentException(InvalidCredit))
-    yield plusAmount
-
-  private def validatedUdf(header: Array[String], values: Array[String]): Either[InvalidContentException, Int] =
-    val indexOfUdf = header.indexOf(Fields.udf)
-
-    for
-      _ <- eitherFromIndexCheck(indexOfUdf, NoUdf)
-      udf <- values(indexOfUdf).toIntOption
-        .toRight(InvalidContentException(InvalidUdf))
-        .filterOrElse(_ >= 0, InvalidContentException(InvalidUdf))
-    yield udf
-
-  private def eitherFromIndexCheck(index: Int, msg: String) =
-    Either.cond(index > -1, (), InvalidContentException(msg))
-
-  def aggregated(inputFiles: List[(Path, (Int, BigDecimal))]): Map[Int, BigDecimal] =
+  def aggregated(inputFiles: List[(Path, (VaultId, CoinsAmount))]): Map[VaultId, CoinsAmount] =
     inputFiles
       .map:
         case (_, (vaultId, amount)) => vaultId -> amount
       .groupBy(_._1) // vaultId
       .view
-      .mapValues(_.map(_._2).sum)
-      .filterNot(_._2 == 0)
+      .mapValues(_.map(_._2).total)
+      .filter(_._2.isMeaningful)
       .toMap

@@ -32,7 +32,7 @@ class TransformerTestsSuite extends TempFilesTestsSuiteBase:
       .map: result =>
         assertEquals(result.outputFiles.size, 1)
         assertEquals(result.outputFiles.head.name, s"${state.formattedStartDate}_vault_123.work_order.progress")
-        assertEquals(result.outputFiles.head.content, "Take 5")
+        assertEquals(result.outputFiles.head.content, "Take 5 knuts")
         assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
         assert(result.summaryFile.content.contains("1 vault"))
 
@@ -67,7 +67,7 @@ class TransformerTestsSuite extends TempFilesTestsSuiteBase:
       .map: result =>
         assertEquals(result.outputFiles.size, 1)
         assertEquals(result.outputFiles.head.name, s"${state.formattedStartDate}_vault_123.work_order.progress")
-        assertEquals(result.outputFiles.head.content, "Add 5")
+        assertEquals(result.outputFiles.head.content, "Add 5 knuts")
         assertEquals(result.summaryFile.name, s"${state.formattedStartDate}.summary.progress")
         assert(result.summaryFile.content.contains("1 vault"))
         assert(Files.exists(customState.failedDir.resolve("fail.in")))
