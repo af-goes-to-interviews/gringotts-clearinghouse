@@ -17,11 +17,11 @@ header()  { echo -e "\n${BOLD}════════════════�
             echo -e "${BOLD}  $*${NC}";
             echo -e "${BOLD}══════════════════════════════════════${NC}\n"; }
 usage()   { cat <<EOF
-Usage: $0 -j JAVA_PATH -d HOME_DIR
+Usage: $0 -j JAVA_EXEC -d HOME_DIR
 
 Required options:
-  -j PATH    Full path to the Java executable
-  -d DIR     Home directory, contains gringotts-clearinghouse.conf
+  -j JAVA_EXEC    Full absolute path to the Java executable
+  -d HOME_DIR     Absolute path to the home directory, contains gringotts-clearinghouse.conf
 
   -h         Show this help
 EOF

@@ -26,8 +26,8 @@ abstract class TempFilesTestsSuiteBase extends CatsEffectSuite:
       homeDir,
       s"""INPUT_DIR=$inputDir
          |OUTPUT_DIR=$outputDir
-         |WORK_ORDER_ADD_GOLD_TEMPLATE=Hello, add {{amount}} to vault {{vaultId}}
-         |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultId}}""".stripMargin,
+         |WORK_ORDER_ADD_COINS_TEMPLATE=Hello, add {{amount}} to vault {{vaultId}}
+         |WORK_ORDER_SUBTRACT_COINS_TEMPLATE=Howdy, take {{amount}} out from vault {{vaultId}}""".stripMargin,
     )
 
   override def afterEach(context: AfterEach): Unit =

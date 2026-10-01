@@ -83,11 +83,11 @@ object Transformer:
         (),
         InvalidContentException(HeaderAndContentFields),
       )
-      validatedLong = validatedValue(header, values)(_.toLongOption.filter(_ >= 0))
-      validatedInt = validatedValue(header, values)(_.toIntOption.filter(_ >= 0))
-      debitAmount <- validatedLong(Fields.Debit, NoDebit, InvalidDebit)
-      creditAmount <- validatedLong(Fields.Credit, NoCredit, InvalidCredit)
-      vaultId <- validatedInt(Fields.Udf, NoUdf, InvalidUdf)
+      validatedNonNegLong = validatedValue(header, values)(_.toLongOption.filter(_ >= 0))
+      validatedPosInt = validatedValue(header, values)(_.toIntOption.filter(_ > 0))
+      debitAmount <- validatedNonNegLong(Fields.Debit, NoDebit, InvalidDebit)
+      creditAmount <- validatedNonNegLong(Fields.Credit, NoCredit, InvalidCredit)
+      vaultId <- validatedPosInt(Fields.Udf, NoUdf, InvalidUdf)
     yield (VaultId(vaultId), CoinsAmount(creditAmount - debitAmount))
 
   private def validatedValue[T](

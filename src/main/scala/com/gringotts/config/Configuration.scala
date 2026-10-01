@@ -17,5 +17,5 @@ object Configuration:
   object Keys:
     val InputDir = "INPUT_DIR"
     val OutputDir = "OUTPUT_DIR"
-    val WorkOrderAddTemplate = "WORK_ORDER_ADD_GOLD_TEMPLATE"
-    val WorkOrderSubtractTemplate = "WORK_ORDER_SUBTRACT_GOLD_TEMPLATE"
+    val WorkOrderAddTemplate = "WORK_ORDER_ADD_COINS_TEMPLATE"
+    val WorkOrderSubtractTemplate = "WORK_ORDER_SUBTRACT_COINS_TEMPLATE"

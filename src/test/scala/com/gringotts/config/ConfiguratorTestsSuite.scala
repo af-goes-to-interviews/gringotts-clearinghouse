@@ -17,8 +17,8 @@ class ConfiguratorTestsSuite extends TempFilesTestsSuiteBase, ScalaCheckSuite:
       homeDir,
       """INPUT_DIR=/
         |OUTPUT_DIR=/
-        |WORK_ORDER_ADD_GOLD_TEMPLATE=ccc
-        |WORK_ORDER_SUBTRACT_GOLD_TEMPLATE=ddd""".stripMargin,
+        |WORK_ORDER_ADD_COINS_TEMPLATE=ccc
+        |WORK_ORDER_SUBTRACT_COINS_TEMPLATE=ddd""".stripMargin,
     )
 
     Configurator

@@ -18,8 +18,8 @@ object InvalidContentException:
   private def invalidValue(field: String, kind: String) =
     s"The value for the '$field' field is invalid ($kind was expected)"
 
-  val InvalidDebit: String = invalidValue(Fields.Debit, "a positive integer")
-  val InvalidCredit: String = invalidValue(Fields.Credit, "a positive integer")
+  val InvalidDebit: String = invalidValue(Fields.Debit, "a non-negative integer")
+  val InvalidCredit: String = invalidValue(Fields.Credit, "a non-negative integer")
   val InvalidUdf: String = invalidValue(Fields.Udf, "a positive integer")
 
   def genericValidationFailure(path: String, msg: String) =

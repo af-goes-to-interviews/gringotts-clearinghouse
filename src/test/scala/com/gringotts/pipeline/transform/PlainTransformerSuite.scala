@@ -30,15 +30,30 @@ class PlainTransformerSuite extends ScalaCheckSuite:
 
     assertFailure(result, NoCredit)
 
+  test("Validate - zero credit field - produces output"):
+    val result = Transformer.validated(List("Credit,Debit,UDF", "0,2,3"))
+
+    assert(result.isRight)
+
   test(s"Validate - no debit field - $NoDebit validation error"):
     val result = Transformer.validated(List("Credit,b,UDF", "1,2,3"))
 
     assertFailure(result, NoDebit)
 
+  test("Validate - zero debit field - produces output"):
+    val result = Transformer.validated(List("Credit,Debit,UDF", "4,0,3"))
+
+    assert(result.isRight)
+
   test(s"Validate - no UDF field - $NoUdf validation error"):
     val result = Transformer.validated(List("Credit,Debit,c", "1,2,3"))
 
     assertFailure(result, NoUdf)
+
+  test(s"Validate - zero UDF field - $InvalidUdf validation error"):
+    val result = Transformer.validated(List("Credit,Debit,UDF", "5,2,0"))
+
+    assertFailure(result, InvalidUdf)
 
   private val nonEmptyAlphaNumGen: Gen[String] =
     for

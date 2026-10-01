@@ -7,9 +7,9 @@ INPUT_DIR=/muggle_banks/
 # Directory where the output work orders for goblins will be saved
 OUTPUT_DIR=/for_goblins/
 
-# Template for work orders instructing goblins to add gold to vaults
+# Template for work orders instructing goblins to add coins to vaults
 # {{amount}} and {{vaultId}} will be replaced with actual values during processing
-WORK_ORDER_ADD_GOLD_TEMPLATE="Hello, add {{amount}} to vault {{vaultId}}"
+WORK_ORDER_ADD_COINS_TEMPLATE="Hello, add {{amount}} to vault {{vaultId}}"
 
-# Template for work orders instructing goblins to subtract gold from vaults
-WORK_ORDER_SUBTRACT_GOLD_TEMPLATE="Howdy, take {{amount}} out from vault {{vaultId}}"
+# Template for work orders instructing goblins to remove coins from vaults
+WORK_ORDER_SUBTRACT_COINS_TEMPLATE="Howdy, take {{amount}} out from vault {{vaultId}}"
