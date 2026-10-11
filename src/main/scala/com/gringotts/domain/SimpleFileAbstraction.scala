@@ -1,8 +1,8 @@
 package com.gringotts.domain
 
 import com.gringotts.config.Configuration
-import com.gringotts.domain.CoinsAmount.CoinsAmount
-import com.gringotts.domain.VaultId.VaultId
+import com.gringotts.domain.CoinsAmount
+import com.gringotts.domain.VaultId
 
 case class SimpleFileAbstraction(name: String, content: String)
 

@@ -1,9 +1,7 @@
 package com.gringotts.pipeline.transform
 
 import com.gringotts.domain.CoinsAmount
-import com.gringotts.domain.CoinsAmount.CoinsAmount
 import com.gringotts.domain.VaultId
-import com.gringotts.domain.VaultId.VaultId
 import com.gringotts.pipeline.transform.InvalidContentException
 import com.gringotts.pipeline.transform.InvalidContentException.*
 import com.gringotts.pipeline.transform.Transformer

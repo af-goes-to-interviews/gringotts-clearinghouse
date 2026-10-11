@@ -1,8 +1,8 @@
 package com.gringotts.domain
 
-object CoinsAmount:
-  opaque type CoinsAmount = Long
+opaque type CoinsAmount = Long
 
+object CoinsAmount:
   def apply(l: Long): CoinsAmount = l
 
   extension (ca: CoinsAmount)
