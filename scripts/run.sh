@@ -75,7 +75,7 @@ set +e
 "$JAVA_EXEC" \
     -Dgringotts-clearinghouse.homeDir="$home_dir" \
     -classpath "$JAR_PATH" \
-    com.gringotts.GringottsClearinghouse >> "$job_log" 2>&1
+    dev.gringotts.GringottsClearinghouse >> "$job_log" 2>&1
 exit_code=$?
 set -e
 

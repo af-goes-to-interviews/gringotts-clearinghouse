@@ -24,7 +24,7 @@ lazy val root = project
       "ch.qos.logback" % "logback-classic" % "1.6.3",
     ),
     testFrameworks += new TestFramework("munit.Framework"),
-    assembly / mainClass := Some("com.gringotts.GringottsClearinghouse"),
+    assembly / mainClass := Some("dev.gringotts.GringottsClearinghouse"),
     assembly / assemblyMergeStrategy := {
       case "module-info.class" => MergeStrategy.discard
       case x                   => MergeStrategy.first
