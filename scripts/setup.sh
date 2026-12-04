@@ -11,7 +11,7 @@ readonly NC='\033[0m' # No Color / reset
 
 info()    { echo -e "${BLUE}ℹ${NC}  $*"; }
 success() { echo -e "${GREEN}✔${NC}  $*"; }
-error()   { echo -e "${RED}✖${NC}  $*" >&2; }
+error()   { echo -e "${RED}✖ Error: ${NC}  $*" >&2; }
 step()    { echo -e "\n${BOLD}${CYAN}▶ $*${NC}"; }
 header()  { echo -e "\n${BOLD}══════════════════════════════════════${NC}";
             echo -e "${BOLD}  $*${NC}";

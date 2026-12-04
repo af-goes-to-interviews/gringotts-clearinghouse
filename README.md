@@ -1,17 +1,18 @@
 # Gringotts Clearinghouse
 
-Schedule-driven file-based batch data pipeline triggered by cron, implemented in Scala 3 with Cats Effect.
+Schedule-driven file-based batch data pipeline triggered by cron, implemented in Scala 3 with Cats Effect
 
 ![Data Engineering](https://img.shields.io/badge/Data_Engineering-Pipeline-0A66C2?style=flat)
 ![Portfolio](https://img.shields.io/badge/Portfolio-Project%201/3-green?style=flat)
 [![Maintenance](https://img.shields.io/badge/Maintained-Yes-green.svg)](https://github.com/af-goes-to-interviews/gringotts-clearinghouse)
 
 ![Scala](https://img.shields.io/badge/Scala-3-DC322F?style=flat&logo=scala&logoColor=white)
+![Cron](https://img.shields.io/badge/Cron-1D1D1D?style=flat&logo=linux&logoColor=white)
 ![Cats Effect](https://img.shields.io/badge/Cats%20Effect-3-orange?style=flat&logo=scala&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black)
 
 ![GitHub last commit](https://img.shields.io/github/last-commit/af-goes-to-interviews/gringotts-clearinghouse?style=flat)
-TODO: build + % coverage badges
+
 
 ## What's this? 
 
@@ -350,5 +351,6 @@ sbt clean coverage test coverageReport
 ## What's next?
 This is the first project in a series of 3 data engineering portfolio projects.
 
-#2 is [Eldritch Stalker](https://github.com/af-goes-to-interviews/eldritch-stalker), a Ghostbusters' adventure into chasing ghostly footprints left by a myriad of JSON events
-#3 is TBD
+1) this one
+2) [Eldritch Stalker](https://github.com/af-goes-to-interviews/eldritch-stalker), a micro-batch IoT data pipeline orchestrated with Apache Airflow, built with Scala 3 and Apache Spark
+3) [Prime Time Travelers](https://github.com/af-goes-to-interviews/prime-time-travelers), a continuous file-streaming data pipeline with a BigQuery sink, built with Scala 3 and Apache Spark
